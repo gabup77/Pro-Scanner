@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>EarlyPump Pro v2.2 — Real-Time Binance Futures OI & Breakout Terminal</title>
+  <title>Scanner Pro v2.3 — Real-Time Binance Futures OI & Breakout Terminal</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -99,7 +99,7 @@
           </div>
           <div>
             <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-white leading-none flex items-center gap-1.5">
-              EarlyPump <span class="text-emerald-400">Pro</span> <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">v2.2</span>
+              EarlyPump <span class="text-emerald-400">Pro</span> <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">v2.3</span>
             </h1>
             <p class="text-[11px] text-slate-400 leading-tight mt-0.5 hidden sm:block">Binance USDT-M Futures • Fresh Early vs Hot Momentum Scanner</p>
           </div>
@@ -307,6 +307,76 @@
         </div>
       </div>
 
+      <!-- QUICK CONVERTER (COIN <-> USDT) -->
+      <div class="bg-[#090d14] border border-[#1a2333] rounded-xl p-3 space-y-2">
+        <div class="flex items-center justify-between">
+          <h3 class="text-[11px] font-bold uppercase tracking-wider text-sky-400">Quick Converter</h3>
+          <span id="conv-rate-label" class="text-[10px] num text-slate-400">1 COIN = $0.00</span>
+        </div>
+        <div class="grid grid-cols-11 gap-1.5 items-center">
+          <div class="col-span-5 relative">
+            <input id="conv-coin-input" type="number" step="any" value="1" class="w-full bg-[#0d121b] border border-[#1a2333] focus:border-sky-500/60 focus:outline-none rounded-lg pl-2.5 pr-12 py-1.5 text-xs num font-bold text-white" />
+            <span id="conv-coin-tag" class="absolute right-2 top-1.5 text-[10px] font-bold text-slate-400">COIN</span>
+          </div>
+          <div class="col-span-1 text-center text-slate-500 text-xs font-bold">⇄</div>
+          <div class="col-span-5 relative">
+            <input id="conv-usdt-input" type="number" step="any" value="0" class="w-full bg-[#0d121b] border border-[#1a2333] focus:border-emerald-500/60 focus:outline-none rounded-lg pl-2.5 pr-12 py-1.5 text-xs num font-bold text-emerald-300" />
+            <span class="absolute right-2 top-1.5 text-[10px] font-bold text-slate-400">USDT</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- TOKEN FUNDAMENTALS (COINGECKO ON-DEMAND) -->
+      <div class="bg-[#090d14] border border-[#1a2333] rounded-xl p-3 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h3 class="text-[11px] font-bold uppercase tracking-wider text-amber-400">Token Fundamentals (CoinGecko)</h3>
+          <span id="cg-status" class="text-[10px] num text-slate-400">Select coin</span>
+        </div>
+
+        <!-- Category Tags -->
+        <div id="cg-categories" class="flex flex-wrap gap-1">
+          <span class="px-2 py-0.5 rounded bg-[#131a27] text-[10px] text-slate-400">Category: --</span>
+        </div>
+
+        <!-- MC & FDV -->
+        <div class="grid grid-cols-2 gap-2 text-xs">
+          <div class="bg-[#0d121b] border border-[#1a2333] rounded-lg p-2">
+            <div class="text-[10px] text-slate-400">Market Cap (MC)</div>
+            <div id="cg-mc" class="num font-bold text-white text-xs mt-0.5">--</div>
+          </div>
+          <div class="bg-[#0d121b] border border-[#1a2333] rounded-lg p-2">
+            <div class="text-[10px] text-slate-400">FDV (Diluted)</div>
+            <div id="cg-fdv" class="num font-bold text-slate-200 text-xs mt-0.5">--</div>
+          </div>
+        </div>
+
+        <!-- ATH & ATL Price -->
+        <div class="grid grid-cols-2 gap-2 text-xs">
+          <div class="bg-[#0d121b] border border-[#1a2333] rounded-lg p-2">
+            <div class="text-[10px] text-slate-400">All-Time High (ATH)</div>
+            <div id="cg-ath" class="num font-bold text-emerald-400 text-xs mt-0.5">--</div>
+            <div id="cg-ath-sub" class="text-[9px] num text-slate-500 mt-0.5">--</div>
+          </div>
+          <div class="bg-[#0d121b] border border-[#1a2333] rounded-lg p-2">
+            <div class="text-[10px] text-slate-400">All-Time Low (ATL)</div>
+            <div id="cg-atl" class="num font-bold text-rose-400 text-xs mt-0.5">--</div>
+            <div id="cg-atl-sub" class="text-[9px] num text-slate-500 mt-0.5">--</div>
+          </div>
+        </div>
+
+        <!-- Estimated ATH MC & ATL MC -->
+        <div class="grid grid-cols-2 gap-2 text-xs">
+          <div class="bg-[#0d121b] border border-[#1a2333] rounded-lg p-2">
+            <div class="text-[10px] text-slate-400" title="Estimated using ATH Price × Current Circulating Supply">ATH MC (~Est.)</div>
+            <div id="cg-ath-mc" class="num font-semibold text-slate-300 text-xs mt-0.5">--</div>
+          </div>
+          <div class="bg-[#0d121b] border border-[#1a2333] rounded-lg p-2">
+            <div class="text-[10px] text-slate-400" title="Estimated using ATL Price × Current Circulating Supply">ATL MC (~Est.)</div>
+            <div id="cg-atl-mc" class="num font-semibold text-slate-300 text-xs mt-0.5">--</div>
+          </div>
+        </div>
+      </div>
+
       <!-- HISTORICAL POTENTIAL ANALYZER (LAST 150 CANDLES) -->
       <div class="bg-[#090d14] border border-[#1a2333] rounded-xl p-3 space-y-2.5">
         <div class="flex items-center justify-between">
@@ -409,8 +479,8 @@
 
   <script>
     /*************************************************************************
-     * EarlyPump Pro v2 — Production Engine
-     * Real-Time Binance USDT-M Futures (NO fake/demo fallback)
+     * EarlyPump Pro v2.3 — Production Engine
+     * Real-Time Binance USDT-M Futures + On-Demand CoinGecko Fundamentals
      *************************************************************************/
 
     const TF_TO_TV_INTERVAL = {
@@ -425,8 +495,10 @@
       tf: '5m',
       ws: null,
       coins: new Map(), // symbol -> coin object
+      cgCache: new Map(), // symbol -> { ts, data, status }
       selectedSymbol: null,
-      sideFilter: 'all', // 'all', 'long', 'short', 'prepump'
+      lastConvSymbol: null,
+      sideFilter: 'all',
       sortKey: 'bestScore',
       sortDir: 'desc',
       soundEnabled: true,
@@ -439,7 +511,7 @@
       renderTimer: null,
     };
 
-    // Web Audio API Alert Chime (triggers on >75 score Long/Short)
+    // Web Audio API Alert Chime
     let audioCtx = null;
     function playChime(isShort = false) {
       if (!state.soundEnabled) return;
@@ -493,9 +565,10 @@
 
     function fmtVol(v) {
       if (!v || isNaN(v)) return '$0';
+      if (v >= 1e12) return '$' + (v / 1e12).toFixed(2) + 'T';
       if (v >= 1e9) return '$' + (v / 1e9).toFixed(2) + 'B';
-      if (v >= 1e6) return '$' + (v / 1e6).toFixed(1) + 'M';
-      if (v >= 1e3) return '$' + (v / 1e3).toFixed(0) + 'K';
+      if (v >= 1e6) return '$' + (v / 1e6).toFixed(2) + 'M';
+      if (v >= 1e3) return '$' + (v / 1e3).toFixed(1) + 'K';
       return '$' + v.toFixed(0);
     }
 
@@ -516,6 +589,174 @@
     }
 
     /*************************************************************************
+     * COINGECKO ON-DEMAND FUNDAMENTALS ENGINE (CACHED 15 MIN)
+     *************************************************************************/
+    function cleanBaseSymbol(symbol) {
+      let base = symbol.replace(/USDT$/, '');
+      // Handle 1000PEPE, 1000SHIB, 1000BONK, etc.
+      base = base.replace(/^1000+/, '');
+      return base;
+    }
+
+    async function fetchCoinGeckoData(symbol) {
+      const now = Date.now();
+      const cached = state.cgCache.get(symbol);
+      if (cached && (now - cached.ts < 15 * 60 * 1000)) {
+        renderCoinGeckoUI(symbol);
+        return;
+      }
+
+      state.cgCache.set(symbol, { ts: now, status: 'loading', data: null });
+      renderCoinGeckoUI(symbol);
+
+      const base = cleanBaseSymbol(symbol).toLowerCase();
+      try {
+        const searchRes = await fetch(`https://api.coingecko.com/api/v3/search?query=${encodeURIComponent(base)}`);
+        if (searchRes.status === 429) {
+          state.cgCache.set(symbol, { ts: now - 14 * 60 * 1000, status: 'ratelimit', data: null });
+          renderCoinGeckoUI(symbol);
+          return;
+        }
+        if (!searchRes.ok) throw new Error('Search failed');
+        const searchJson = await searchRes.json();
+        const coins = searchJson.coins || [];
+
+        // Prioritize exact symbol match with highest market cap rank
+        const exact = coins
+          .filter(c => (c.symbol || '').toLowerCase() === base)
+          .sort((a, b) => (a.market_cap_rank || 999999) - (b.market_cap_rank || 999999));
+
+        const match = exact[0];
+        if (!match) {
+          state.cgCache.set(symbol, { ts: now, status: 'notfound', data: null });
+          renderCoinGeckoUI(symbol);
+          return;
+        }
+
+        const detailRes = await fetch(
+          `https://api.coingecko.com/api/v3/coins/${match.id}?localization=false&tickers=false&market_data=true&community_data=false&developer_data=false&sparkline=false`
+        );
+        if (detailRes.status === 429) {
+          state.cgCache.set(symbol, { ts: now - 14 * 60 * 1000, status: 'ratelimit', data: null });
+          renderCoinGeckoUI(symbol);
+          return;
+        }
+        if (!detailRes.ok) throw new Error('Detail failed');
+        const d = await detailRes.json();
+        const md = d.market_data || {};
+
+        const circSupply = md.circulating_supply || 0;
+        const athPrice = md.ath?.usd || 0;
+        const atlPrice = md.atl?.usd || 0;
+
+        const data = {
+          name: d.name || base.toUpperCase(),
+          rank: d.market_cap_rank || null,
+          categories: (d.categories || []).filter(Boolean).slice(0, 3),
+          mc: md.market_cap?.usd || 0,
+          fdv: md.fully_diluted_valuation?.usd || 0,
+          ath: athPrice,
+          athChg: md.ath_change_percentage?.usd ?? null,
+          athDate: md.ath_date?.usd ? new Date(md.ath_date.usd).toLocaleDateString('en-US', { month: 'short', year: '2-digit' }) : '',
+          atl: atlPrice,
+          atlChg: md.atl_change_percentage?.usd ?? null,
+          atlDate: md.atl_date?.usd ? new Date(md.atl_date.usd).toLocaleDateString('en-US', { month: 'short', year: '2-digit' }) : '',
+          estAthMc: (circSupply > 0 && athPrice > 0) ? circSupply * athPrice : 0,
+          estAtlMc: (circSupply > 0 && atlPrice > 0) ? circSupply * atlPrice : 0,
+        };
+
+        state.cgCache.set(symbol, { ts: Date.now(), status: 'ok', data });
+        renderCoinGeckoUI(symbol);
+      } catch (err) {
+        state.cgCache.set(symbol, { ts: now - 14 * 60 * 1000, status: 'error', data: null });
+        renderCoinGeckoUI(symbol);
+      }
+    }
+
+    function renderCoinGeckoUI(symbol) {
+      if (symbol !== state.selectedSymbol) return;
+      const entry = state.cgCache.get(symbol);
+      const statusEl = document.getElementById('cg-status');
+      const catEl = document.getElementById('cg-categories');
+      const mcEl = document.getElementById('cg-mc');
+      const fdvEl = document.getElementById('cg-fdv');
+      const athEl = document.getElementById('cg-ath');
+      const athSubEl = document.getElementById('cg-ath-sub');
+      const atlEl = document.getElementById('cg-atl');
+      const atlSubEl = document.getElementById('cg-atl-sub');
+      const athMcEl = document.getElementById('cg-ath-mc');
+      const atlMcEl = document.getElementById('cg-atl-mc');
+
+      const resetFields = (msg) => {
+        statusEl.textContent = msg;
+        catEl.innerHTML = `<span class="px-2 py-0.5 rounded bg-[#131a27] text-[10px] text-slate-400">Category: N/A</span>`;
+        mcEl.textContent = 'N/A';
+        fdvEl.textContent = 'N/A';
+        athEl.textContent = 'N/A';
+        athSubEl.textContent = '--';
+        atlEl.textContent = 'N/A';
+        atlSubEl.textContent = '--';
+        athMcEl.textContent = 'N/A';
+        atlMcEl.textContent = 'N/A';
+      };
+
+      if (!entry || entry.status === 'loading') {
+        statusEl.textContent = 'Fetching...';
+        return;
+      }
+      if (entry.status === 'ratelimit') {
+        resetFields('Rate limited (wait 1m)');
+        return;
+      }
+      if (entry.status === 'notfound') {
+        resetFields('Not on CoinGecko');
+        return;
+      }
+      if (entry.status !== 'ok' || !entry.data) {
+        resetFields('Unavailable');
+        return;
+      }
+
+      const d = entry.data;
+      statusEl.textContent = d.rank ? `Rank #${d.rank}` : 'Live';
+      catEl.innerHTML = d.categories.length > 0
+        ? d.categories.map(c => `<span class="px-2 py-0.5 rounded bg-amber-500/10 border border-amber-500/25 text-[10px] font-medium text-amber-300">${c}</span>`).join('')
+        : `<span class="px-2 py-0.5 rounded bg-[#131a27] text-[10px] text-slate-400">Uncategorized</span>`;
+
+      mcEl.textContent = d.mc > 0 ? fmtVol(d.mc) : 'N/A';
+      fdvEl.textContent = d.fdv > 0 ? fmtVol(d.fdv) : 'N/A';
+      athEl.textContent = d.ath > 0 ? fmtPrice(d.ath) : 'N/A';
+      athSubEl.textContent = d.ath > 0 ? `${fmtPct(d.athChg, 1)} • ${d.athDate}` : '--';
+      atlEl.textContent = d.atl > 0 ? fmtPrice(d.atl) : 'N/A';
+      atlSubEl.textContent = d.atl > 0 ? `${fmtPct(d.atlChg, 1)} • ${d.atlDate}` : '--';
+      athMcEl.textContent = d.estAthMc > 0 ? '~' + fmtVol(d.estAthMc) : 'N/A';
+      atlMcEl.textContent = d.estAtlMc > 0 ? '~' + fmtVol(d.estAtlMc) : 'N/A';
+    }
+
+    /*************************************************************************
+     * QUICK CONVERTER (COIN <-> USDT)
+     *************************************************************************/
+    function syncConverter(coin, forceReset = false) {
+      if (!coin || !coin.price) return;
+      const base = coin.symbol.replace(/USDT$/, '');
+      document.getElementById('conv-coin-tag').textContent = base;
+      document.getElementById('conv-rate-label').textContent = `1 ${base} = ${fmtPrice(coin.price)}`;
+
+      const coinInput = document.getElementById('conv-coin-input');
+      const usdtInput = document.getElementById('conv-usdt-input');
+
+      if (forceReset || state.lastConvSymbol !== coin.symbol) {
+        state.lastConvSymbol = coin.symbol;
+        coinInput.value = '1';
+        usdtInput.value = coin.price >= 1 ? coin.price.toFixed(4) : coin.price.toFixed(6);
+      } else if (document.activeElement !== coinInput && document.activeElement !== usdtInput) {
+        const qty = parseFloat(coinInput.value) || 0;
+        const val = qty * coin.price;
+        usdtInput.value = val >= 1 ? val.toFixed(4) : val.toFixed(6);
+      }
+    }
+
+    /*************************************************************************
      * SCORING ENGINE (0-100 LONG & SHORT) + 150-CANDLE HISTORICAL POTENTIAL
      *************************************************************************/
     function analyzeCoinDeep(coin) {
@@ -530,7 +771,6 @@
       coin.tfChg = curr.open > 0 ? ((curr.close - curr.open) / curr.open) * 100 : 0;
       coin.volSpike = avgVol > 0 ? curr.volume / avgVol : 1.0;
 
-      // Consolidation base (10 candles prior to current)
       const baseSlice = klines.slice(Math.max(0, len - 11), len - 1);
       let baseHigh = -Infinity, baseLow = Infinity;
       baseSlice.forEach(k => {
@@ -541,14 +781,10 @@
       coin.baseLow = baseLow;
       coin.baseRange = baseLow > 0 ? ((baseHigh - baseLow) / baseLow) * 100 : 5;
 
-      // EMA 9 & 21 for trend alignment
       const closes = klines.map(k => k.close);
       const ema9 = calcEMA(closes, 9);
-      const ema21 = calcEMA(closes, 21);
       const lastEma9 = ema9[len - 1];
-      const lastEma21 = ema21[len - 1];
 
-      // OI Change % (compare latest OI to 3-4 periods ago if available)
       let oiChg = 0;
       if (coin.oiHist && coin.oiHist.length >= 2) {
         const latestOI = coin.oiHist[coin.oiHist.length - 1];
@@ -558,7 +794,6 @@
       }
       coin.oiChg = oiChg;
 
-      // 150-Candle Historical Potential Analyzer
       let moveSum = 0, spikeCount = 0;
       let wickRatioSum = 0, wickCount = 0;
       for (let i = 15; i < len - 5; i++) {
@@ -569,7 +804,6 @@
         if (localVolAvg > 0 && k.volume / localVolAvg >= 2.0) {
           spikeCount++;
           const isBull = k.close >= k.open;
-          // Measure max favorable directional move over next 3-5 candles
           let bestMove = 0;
           for (let f = 1; f <= 5; f++) {
             const fk = klines[i + f];
@@ -580,7 +814,6 @@
           }
           moveSum += Math.max(0, bestMove);
 
-          // Wick-to-body ratio on high-volume candle
           const body = Math.abs(k.close - k.open);
           const totalRange = k.high - k.low;
           const wick = Math.max(0, totalRange - body);
@@ -594,22 +827,16 @@
       coin.histSpikeCount = spikeCount;
       coin.histWickRisk = wickCount > 0 ? wickRatioSum / wickCount : 35;
 
-      // Dynamic overextended thresholds by TF (single-candle stretch check)
       const maxEarlyMove = state.tf === '5m' ? 4.8 : state.tf === '15m' ? 6.0 : state.tf === '1h' ? 8.5 : 13.0;
       const minEarlyMove = state.tf === '5m' ? 0.8 : state.tf === '15m' ? 1.2 : state.tf === '1h' ? 1.8 : 2.5;
       const isOverextended = Math.abs(coin.tfChg) > maxEarlyMove * 1.15;
 
-      // Track EMA9 / Base Breakout condition for Direction Lock
       coin.aboveEma9OrBase = curr.close >= lastEma9 || curr.close > baseHigh * 0.998;
 
-      // --- CALCULATE LONG SCORE (0-100) — STRICTLY GREEN CANDLES ONLY ---
       let longScore = 0;
       if (coin.tfChg > 0) {
-        if (coin.tfChg >= minEarlyMove && coin.tfChg <= maxEarlyMove) {
-          longScore += 28;
-        } else if (coin.tfChg > 0.25 && coin.tfChg < minEarlyMove) {
-          longScore += 14;
-        }
+        if (coin.tfChg >= minEarlyMove && coin.tfChg <= maxEarlyMove) longScore += 28;
+        else if (coin.tfChg > 0.25 && coin.tfChg < minEarlyMove) longScore += 14;
         if (curr.close > baseHigh * 0.998 && curr.close >= lastEma9) longScore += 16;
         else if (curr.close >= lastEma9) longScore += 8;
         if (coin.baseRange <= 3.5) longScore += 10;
@@ -618,35 +845,30 @@
         else if (coin.volSpike >= 1.5) longScore += 7;
         if (coin.oiChg >= 1.5) longScore += 16;
         else if (coin.oiChg >= 0.4) longScore += 9;
-        if (coin.funding <= -0.0001) longScore += 8; // Short squeeze fuel
+        if (coin.funding <= -0.0001) longScore += 8;
         else if (coin.funding <= 0.0001) longScore += 4;
         if (isOverextended) longScore = Math.max(10, longScore - 40);
       }
       coin.longScore = Math.min(100, Math.round(longScore));
 
-      // --- CALCULATE SHORT SCORE (0-100) — STRICTLY RED CANDLES ONLY ---
       let shortScore = 0;
       if (coin.tfChg < 0) {
-        if (coin.tfChg <= -minEarlyMove && coin.tfChg >= -maxEarlyMove) {
-          shortScore += 28;
-        } else if (coin.tfChg < -0.25 && coin.tfChg > -minEarlyMove) {
-          shortScore += 14;
-        }
+        if (coin.tfChg <= -minEarlyMove && coin.tfChg >= -maxEarlyMove) shortScore += 28;
+        else if (coin.tfChg < -0.25 && coin.tfChg > -minEarlyMove) shortScore += 14;
         if (curr.close < baseLow * 1.002 && curr.close <= lastEma9) shortScore += 16;
         else if (curr.close <= lastEma9) shortScore += 8;
         if (coin.baseRange <= 3.5) shortScore += 10;
         if (coin.volSpike >= 3.0) shortScore += 22;
         else if (coin.volSpike >= 2.0) shortScore += 15;
         else if (coin.volSpike >= 1.5) shortScore += 7;
-        if (coin.oiChg >= 1.5) shortScore += 16; // Fresh shorts building
+        if (coin.oiChg >= 1.5) shortScore += 16;
         else if (coin.oiChg >= 0.4) shortScore += 9;
-        if (coin.funding >= 0.00025) shortScore += 8; // Trapped longs
+        if (coin.funding >= 0.00025) shortScore += 8;
         else if (coin.funding >= 0.0001) shortScore += 4;
         if (isOverextended) shortScore = Math.max(10, shortScore - 40);
       }
       coin.shortScore = Math.min(100, Math.round(shortScore));
 
-      // Dominant Side Separation
       if (coin.tfChg > 0 && coin.longScore >= coin.shortScore) {
         coin.bias = 'LONG';
         coin.bestScore = coin.longScore;
@@ -658,7 +880,6 @@
         coin.bestScore = Math.max(coin.longScore, coin.shortScore);
       }
 
-      // Strict Signal Classification: FRESH EARLY vs HOT MOMENTUM Split
       const isQuietLong24h = coin.chg24h >= -5 && coin.chg24h <= 10;
       const isQuietShort24h = coin.chg24h >= -10 && coin.chg24h <= 5;
 
@@ -692,7 +913,6 @@
         coin.signal = 'WATCHING';
       }
 
-      // Human-readable OI & Funding Bias
       if (coin.tfChg >= 0 && coin.oiChg >= 0.8 && coin.funding <= 0) {
         coin.oiBiasText = 'Fresh Long Buildup + Short Squeeze Fuel';
       } else if (coin.tfChg >= 0 && coin.oiChg >= 0.8) {
@@ -714,7 +934,7 @@
       if (coin.bestScore < 65) return;
       const now = Date.now();
       const last = state.alertedMap.get(coin.symbol) || 0;
-      if (now - last < 180000) return; // 3 min cooldown per pair
+      if (now - last < 180000) return;
       state.alertedMap.set(coin.symbol, now);
       playChime(isShort);
       showToast(
@@ -750,7 +970,6 @@
       if (state.ws) { try { state.ws.close(); } catch (e) {} state.ws = null; }
 
       try {
-        // Stage 1: Fetch 24hr tickers + Funding Rates in parallel
         const [tickerRes, premRes] = await Promise.all([
           fetch('https://fapi.binance.com/fapi/v1/ticker/24hr'),
           fetch('https://fapi.binance.com/fapi/v1/premiumIndex'),
@@ -796,10 +1015,8 @@
         setConnStatus('live', 'Live Binance Futures');
         renderAll();
 
-        // Start Stage 2 Deep Scan immediately
         runStage2DeepScan();
 
-        // Periodic refresh every 45 seconds
         if (state.periodicScanTimer) clearInterval(state.periodicScanTimer);
         state.periodicScanTimer = setInterval(() => {
           if (!state.scanRunning) runStage2DeepScan();
@@ -863,7 +1080,7 @@
             high: parseFloat(k[2]),
             low: parseFloat(k[3]),
             close: parseFloat(k[4]),
-            volume: parseFloat(k[7]), // Quote USDT volume
+            volume: parseFloat(k[7]),
           }));
         }
         if (oiRes && oiRes.ok) {
@@ -873,9 +1090,7 @@
           }
         }
         analyzeCoinDeep(coin);
-      } catch (e) {
-        // Ignore single pair error
-      }
+      } catch (e) {}
     }
 
     async function runStage2DeepScan() {
@@ -885,7 +1100,6 @@
       const tf = state.tf;
       const minVol = parseFloat(document.getElementById('filter-vol').value) || 5000000;
 
-      // Pick Top 32 active movers (balanced between volume & volatility)
       const candidates = Array.from(state.coins.values())
         .filter(c => c.vol24h >= minVol)
         .sort((a, b) => (Math.abs(b.chg24h) * Math.log10(b.vol24h)) - (Math.abs(a.chg24h) * Math.log10(a.vol24h)))
@@ -895,22 +1109,23 @@
       const progBar = document.getElementById('scan-progress-bar');
       let done = 0;
 
-      // Staggered batches of 4 concurrent requests
       const batchSize = 4;
       for (let i = 0; i < candidates.length; i += batchSize) {
-        if (state.scanToken !== myToken) return; // Aborted due to TF change
+        if (state.scanToken !== myToken) return;
         const batch = candidates.slice(i, i + batchSize);
         await Promise.all(batch.map(c => fetchDeepCoinData(c.symbol, tf)));
         done += batch.length;
         progText.textContent = `Deep Scan (${tf}): ${done}/${candidates.length}`;
         progBar.style.width = `${Math.round((done / candidates.length) * 100)}%`;
 
-        // Auto-select top scored coin if nothing selected yet
         if (!state.selectedSymbol && done >= batchSize) {
           const best = Array.from(state.coins.values())
             .filter(c => c.deepScanned)
             .sort((a, b) => b.bestScore - a.bestScore)[0];
-          if (best) state.selectedSymbol = best.symbol;
+          if (best) {
+            state.selectedSymbol = best.symbol;
+            fetchCoinGeckoData(best.symbol);
+          }
         }
 
         renderAll();
@@ -948,7 +1163,6 @@
     function renderTop5() {
       const scanned = Array.from(state.coins.values()).filter(c => c.deepScanned && c.signal !== 'LATE');
 
-      // Direction Lock + Dominant Side Separation: strictly mutually exclusive
       const topLongs = scanned
         .filter(c => c.bias === 'LONG' && c.tfChg > 0 && c.aboveEma9OrBase && c.longScore >= 30)
         .sort((a, b) => b.longScore - a.longScore)
@@ -1029,10 +1243,7 @@
       document.getElementById('pair-stats').textContent = `${list.length} Pairs • ${scannedCount} Deep Scanned (${state.tf})`;
 
       list = list.filter(c => {
-        // Search Filter Bypass: when searching a specific symbol, ignore all other filters
-        if (search) {
-          return c.symbol.includes(search);
-        }
+        if (search) return c.symbol.includes(search);
         if (c.vol24h < minVol) return false;
         if (hideLate && c.signal === 'LATE') return false;
         if (state.sideFilter === 'fresh' && !(c.signal === 'FRESH_LONG' || c.signal === 'FRESH_SHORT')) return false;
@@ -1043,7 +1254,6 @@
         return true;
       });
 
-      // Always prioritize deepScanned coins at the top (no 0.00% unscanned clutter)
       list.sort((a, b) => {
         if (a.deepScanned !== b.deepScanned) return a.deepScanned ? -1 : 1;
         const va = a[state.sortKey];
@@ -1111,7 +1321,7 @@
       renderTable();
       renderTop5();
       renderInspector();
-      // On-demand deep fetch if not yet scanned for active TF
+      fetchCoinGeckoData(symbol);
       if (coin && !coin.deepScanned) {
         await fetchDeepCoinData(symbol, state.tf);
         renderAll();
@@ -1164,6 +1374,10 @@
       document.getElementById('chart-title').textContent = `${state.tf} Chart (40 Candles)`;
       document.getElementById('hist-tf-badge').textContent = `${state.tf} TF`;
 
+      // Sync Converter & CoinGecko UI
+      syncConverter(coin);
+      renderCoinGeckoUI(coin.symbol);
+
       // Historical Potential
       document.getElementById('hist-avg-move').textContent = coin.histSpikeCount > 0 ? `+${coin.histAvgMove.toFixed(2)}%` : 'N/A';
       document.getElementById('hist-spike-count').textContent = `Based on ${coin.histSpikeCount} past >2x vol spikes`;
@@ -1179,7 +1393,7 @@
       document.getElementById('insp-oi-val').textContent = coin.deepScanned ? fmtPct(coin.oiChg, 2) : '--';
       document.getElementById('insp-fund-val').textContent = `${(coin.funding * 100).toFixed(4)}%`;
 
-      // Auto Trade Plan (Long or Short)
+      // Auto Trade Plan
       const plan = computeTradePlan(coin);
       const titleEl = document.getElementById('plan-title');
       titleEl.textContent = plan.isShort ? 'Auto Trade Plan (SHORT)' : 'Auto Trade Plan (LONG)';
@@ -1245,7 +1459,6 @@
       const stepX = chartW / slice.length;
       const cw = Math.max(2.5, stepX * 0.62);
 
-      // Grid
       ctx.strokeStyle = '#131a27';
       ctx.lineWidth = 1;
       for (let i = 0; i <= 3; i++) {
@@ -1258,7 +1471,6 @@
         ctx.fillText(fmtPrice(lbl).replace('$', ''), W - padR + 4, y + 3);
       }
 
-      // Candles + Volume
       slice.forEach((k, i) => {
         const x = padL + i * stepX + stepX / 2;
         const up = k.close >= k.open;
@@ -1277,7 +1489,6 @@
         ctx.fillRect(x - cw / 2, Math.min(yO, yC), cw, Math.max(1.5, Math.abs(yC - yO)));
       });
 
-      // EMA 9 & 21
       const drawEMA = (arr, color) => {
         ctx.strokeStyle = color;
         ctx.lineWidth = 1.4;
@@ -1291,7 +1502,6 @@
       drawEMA(ema9, '#f59e0b');
       drawEMA(ema21, '#38bdf8');
 
-      // Hover Crosshair
       if (state.hoverIdx >= 0 && state.hoverIdx < slice.length) {
         const k = slice[state.hoverIdx];
         const x = padL + state.hoverIdx * stepX + stepX / 2;
@@ -1372,6 +1582,25 @@
         }
       });
 
+      // Converter live typing (Coin -> USDT and USDT -> Coin)
+      document.getElementById('conv-coin-input').addEventListener('input', (e) => {
+        const coin = state.coins.get(state.selectedSymbol);
+        if (!coin || !coin.price) return;
+        const qty = parseFloat(e.target.value);
+        if (isNaN(qty)) { document.getElementById('conv-usdt-input').value = ''; return; }
+        const val = qty * coin.price;
+        document.getElementById('conv-usdt-input').value = val >= 1 ? val.toFixed(4) : val.toFixed(6);
+      });
+
+      document.getElementById('conv-usdt-input').addEventListener('input', (e) => {
+        const coin = state.coins.get(state.selectedSymbol);
+        if (!coin || !coin.price) return;
+        const usdt = parseFloat(e.target.value);
+        if (isNaN(usdt)) { document.getElementById('conv-coin-input').value = ''; return; }
+        const qty = usdt / coin.price;
+        document.getElementById('conv-coin-input').value = qty >= 1 ? qty.toFixed(4) : qty.toFixed(6);
+      });
+
       // Dynamic Timeframe Switch
       document.querySelectorAll('.tf-btn').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -1388,7 +1617,6 @@
           document.getElementById('long-tf-tag').textContent = `${newTF} TF`;
           document.getElementById('short-tf-tag').textContent = `${newTF} TF`;
 
-          // Reset deep scan state and re-run for new TF
           state.coins.forEach(c => { c.deepScanned = false; c.klines = []; c.oiHist = []; });
           showToast(`Switched to ${newTF} — Re-scanning 150 candles & OI...`, 'info');
           if (state.selectedSymbol) fetchDeepCoinData(state.selectedSymbol, newTF).then(renderAll);
@@ -1480,7 +1708,6 @@
     window.onload = function () {
       initEvents();
       initBinanceEngine();
-      // Smooth UI tick refresh (1.5s)
       state.renderTimer = setInterval(renderAll, 1500);
     };
   </script>
