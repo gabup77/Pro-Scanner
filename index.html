@@ -1,0 +1,1488 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EarlyPump Pro v2.2 — Real-Time Binance Futures OI & Breakout Terminal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script type="text/javascript" src="https://s3.tradingview.com/tv.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            obsidian: '#070a0f',
+            surface: '#0d121b',
+            elevated: '#131a27',
+            line: '#1a2333',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #070a0f;
+      color: #e2e8f0;
+      font-family: 'Inter', sans-serif;
+    }
+    .num {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #070a0f;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1e293b;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #334155;
+    }
+    @keyframes pulseSoft {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+    .pulse-soft {
+      animation: pulseSoft 1.8s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col overflow-x-hidden selection:bg-emerald-500/30 selection:text-emerald-200">
+
+  <!-- TOAST CONTAINER -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-[60] flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- CONNECTION ERROR BANNER (NEVER SHOWS FAKE DATA) -->
+  <div id="error-banner" class="hidden bg-rose-950/95 border-b border-rose-500/50 px-4 py-3 z-40">
+    <div class="max-w-[1860px] mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+      <div class="flex items-start gap-3">
+        <svg class="w-5 h-5 text-rose-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+        </svg>
+        <div class="text-xs sm:text-sm">
+          <p class="font-bold text-rose-200">Binance Futures API Unreachable — No Fake Data Shown</p>
+          <p id="error-detail" class="text-rose-300/90 text-xs mt-0.5">
+            Direct browser access to <span class="num font-semibold">fapi.binance.com</span> is blocked by your ISP/network. Turn on <strong>Cloudflare WARP (1.1.1.1)</strong> or a VPN, then click Retry.
+          </p>
+        </div>
+      </div>
+      <button id="retry-btn" class="shrink-0 px-4 py-2 rounded-lg bg-rose-500 hover:bg-rose-400 text-white text-xs font-bold transition shadow-lg shadow-rose-500/20">
+        Retry Connection
+      </button>
+    </div>
+  </div>
+
+  <!-- TOP NAVIGATION BAR -->
+  <header class="sticky top-0 z-30 bg-[#070a0f]/95 backdrop-blur border-b border-[#1a2333] px-3 sm:px-5 py-2.5">
+    <div class="max-w-[1860px] mx-auto flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand & Live Status -->
+      <div class="flex items-center gap-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-emerald-500/20 to-sky-500/20 border border-emerald-500/40 flex items-center justify-center">
+            <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-white leading-none flex items-center gap-1.5">
+              EarlyPump <span class="text-emerald-400">Pro</span> <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">v2.2</span>
+            </h1>
+            <p class="text-[11px] text-slate-400 leading-tight mt-0.5 hidden sm:block">Binance USDT-M Futures • Fresh Early vs Hot Momentum Scanner</p>
+          </div>
+        </div>
+
+        <!-- Connection Pill -->
+        <div id="conn-pill" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#0d121b] border border-[#1a2333] text-xs font-medium text-sky-400">
+          <span id="conn-dot" class="w-2 h-2 rounded-full bg-sky-400 pulse-soft"></span>
+          <span id="conn-text">Connecting...</span>
+        </div>
+
+        <!-- Deep Scan Progress -->
+        <div id="scan-progress-wrap" class="hidden md:flex items-center gap-2 px-2.5 py-1 rounded-lg bg-[#0d121b] border border-[#1a2333] text-[11px] text-slate-400">
+          <span id="scan-progress-text" class="num">Deep Scan: 0/32</span>
+          <div class="w-16 h-1.5 bg-[#1a2333] rounded-full overflow-hidden">
+            <div id="scan-progress-bar" class="h-full bg-emerald-500 transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- DYNAMIC TIMEFRAME SELECTOR -->
+      <div class="flex items-center gap-1 bg-[#0d121b] border border-[#1a2333] rounded-xl p-1 order-3 lg:order-2 w-full lg:w-auto justify-center">
+        <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 px-2 hidden sm:inline">TF Sync</span>
+        <button data-tf="5m" class="tf-btn flex-1 lg:flex-none px-3 py-1 rounded-lg text-xs font-bold num transition bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">5m</button>
+        <button data-tf="15m" class="tf-btn flex-1 lg:flex-none px-3 py-1 rounded-lg text-xs font-bold num transition text-slate-400 hover:text-white border border-transparent">15m</button>
+        <button data-tf="1h" class="tf-btn flex-1 lg:flex-none px-3 py-1 rounded-lg text-xs font-bold num transition text-slate-400 hover:text-white border border-transparent">1h</button>
+        <button data-tf="4h" class="tf-btn flex-1 lg:flex-none px-3 py-1 rounded-lg text-xs font-bold num transition text-slate-400 hover:text-white border border-transparent">4h</button>
+        <button data-tf="1d" class="tf-btn flex-1 lg:flex-none px-3 py-1 rounded-lg text-xs font-bold num transition text-slate-400 hover:text-white border border-transparent">1d</button>
+      </div>
+
+      <!-- Right Controls: Rescan & Sound -->
+      <div class="flex items-center gap-2 order-2 lg:order-3">
+        <button id="rescan-btn" title="Force refresh deep OI & kline scan" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0d121b] border border-[#1a2333] hover:border-sky-500/50 text-xs font-medium text-slate-300 hover:text-white transition">
+          <svg class="w-3.5 h-3.5 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          <span class="hidden sm:inline">Rescan</span>
+        </button>
+
+        <button id="sound-btn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0d121b] border border-emerald-500/40 text-xs font-semibold text-emerald-400 transition">
+          <svg id="sound-on-icon" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+          </svg>
+          <svg id="sound-off-icon" class="w-3.5 h-3.5 hidden text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
+          </svg>
+          <span id="sound-text" class="hidden sm:inline">Alerts ON</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- DUAL-SIDE TOP 5 COMMAND DECK (EARLY LONG vs EARLY SHORT) -->
+  <section class="max-w-[1860px] w-full mx-auto px-3 sm:px-5 pt-3.5">
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
+      <!-- TOP 5 EARLY LONG -->
+      <div class="bg-[#0d121b] border border-emerald-500/25 rounded-xl p-3">
+        <div class="flex items-center justify-between mb-2.5">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            <h2 class="text-xs font-extrabold uppercase tracking-wider text-emerald-400">Top 5 Early LONG</h2>
+            <span class="text-[10px] text-slate-400 hidden sm:inline">Base Breakout + Vol Spike + Fresh OI</span>
+          </div>
+          <span id="long-tf-tag" class="text-[10px] num px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-300 border border-emerald-500/25">5m TF</span>
+        </div>
+        <div id="top5-long-list" class="grid grid-cols-1 sm:grid-cols-5 gap-2">
+          <div class="col-span-5 py-4 text-center text-xs text-slate-500">Scanning live futures for early LONG setups...</div>
+        </div>
+      </div>
+
+      <!-- TOP 5 EARLY SHORT -->
+      <div class="bg-[#0d121b] border border-rose-500/25 rounded-xl p-3">
+        <div class="flex items-center justify-between mb-2.5">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-rose-400"></span>
+            <h2 class="text-xs font-extrabold uppercase tracking-wider text-rose-400">Top 5 Early SHORT</h2>
+            <span class="text-[10px] text-slate-400 hidden sm:inline">Breakdown + Vol Spike + Fresh Short OI</span>
+          </div>
+          <span id="short-tf-tag" class="text-[10px] num px-2 py-0.5 rounded bg-rose-500/10 text-rose-300 border border-rose-500/25">5m TF</span>
+        </div>
+        <div id="top5-short-list" class="grid grid-cols-1 sm:grid-cols-5 gap-2">
+          <div class="col-span-5 py-4 text-center text-xs text-slate-500">Scanning live futures for early SHORT setups...</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FILTERS & CONTROLS BAR -->
+  <section class="max-w-[1860px] w-full mx-auto px-3 sm:px-5 pt-3">
+    <div class="bg-[#0d121b] border border-[#1a2333] rounded-xl px-3 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- Search -->
+        <div class="relative">
+          <input id="search-input" type="text" placeholder="Search pair (e.g. SOL)..." class="w-40 sm:w-48 bg-[#070a0f] border border-[#1a2333] focus:border-emerald-500/60 focus:outline-none rounded-lg pl-8 pr-3 py-1.5 text-xs text-white placeholder-slate-500" />
+          <svg class="w-3.5 h-3.5 text-slate-500 absolute left-2.5 top-2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+          </svg>
+        </div>
+
+        <!-- Side Filter -->
+        <div class="flex items-center gap-1 bg-[#070a0f] border border-[#1a2333] rounded-lg p-0.5 flex-wrap">
+          <button data-side="all" class="side-btn px-2.5 py-1 rounded-md text-[11px] font-semibold bg-[#131a27] text-white">All</button>
+          <button data-side="fresh" class="side-btn px-2.5 py-1 rounded-md text-[11px] font-semibold text-slate-400 hover:text-emerald-300">Fresh Early</button>
+          <button data-side="hot" class="side-btn px-2.5 py-1 rounded-md text-[11px] font-semibold text-slate-400 hover:text-amber-300">Hot Momentum</button>
+          <button data-side="long" class="side-btn px-2.5 py-1 rounded-md text-[11px] font-semibold text-slate-400 hover:text-emerald-300">Long Setups</button>
+          <button data-side="short" class="side-btn px-2.5 py-1 rounded-md text-[11px] font-semibold text-slate-400 hover:text-rose-300">Short Setups</button>
+          <button data-side="prepump" class="side-btn px-2.5 py-1 rounded-md text-[11px] font-semibold text-slate-400 hover:text-amber-300">Pre-Pump Vol</button>
+        </div>
+
+        <!-- Min 24h Vol -->
+        <div class="flex items-center gap-1.5 bg-[#070a0f] border border-[#1a2333] rounded-lg px-2.5 py-1">
+          <span class="text-[11px] text-slate-400">Min Vol:</span>
+          <select id="filter-vol" class="bg-transparent text-xs font-semibold text-white focus:outline-none cursor-pointer">
+            <option value="0" class="bg-[#0d121b]">Any</option>
+            <option value="1000000" class="bg-[#0d121b]">$1M+</option>
+            <option value="5000000" class="bg-[#0d121b]" selected>$5M+</option>
+            <option value="20000000" class="bg-[#0d121b]">$20M+</option>
+            <option value="50000000" class="bg-[#0d121b]">$50M+</option>
+          </select>
+        </div>
+
+        <!-- Hide Overextended -->
+        <label class="inline-flex items-center gap-1.5 bg-[#070a0f] border border-[#1a2333] rounded-lg px-2.5 py-1.5 cursor-pointer select-none">
+          <input id="filter-hide-late" type="checkbox" checked class="accent-emerald-500 w-3.5 h-3.5 rounded cursor-pointer" />
+          <span class="text-[11px] text-slate-300">Hide Late / Overextended</span>
+        </label>
+      </div>
+
+      <div class="flex items-center gap-2 text-[11px] text-slate-400 num">
+        <span id="pair-stats">0 Pairs • 0 Deep Scanned</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- MAIN WORKSPACE: SCANNER TABLE + RIGHT INSPECTOR -->
+  <main class="flex-1 max-w-[1860px] w-full mx-auto p-3 sm:px-5 pb-6 grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
+
+    <!-- LEFT: MAIN SCANNER TABLE -->
+    <section class="xl:col-span-7 2xl:col-span-8 bg-[#0d121b] border border-[#1a2333] rounded-xl overflow-hidden flex flex-col">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-[#090d14] border-b border-[#1a2333] text-[10px] font-bold uppercase tracking-wider text-slate-400 select-none">
+              <th class="py-2.5 px-3 cursor-pointer hover:text-white" data-sort="symbol">Symbol</th>
+              <th class="py-2.5 px-2 cursor-pointer hover:text-white" data-sort="bestScore">Signal</th>
+              <th class="py-2.5 px-2 text-center cursor-pointer hover:text-white" data-sort="bestScore">Score</th>
+              <th class="py-2.5 px-2 text-right cursor-pointer hover:text-white" data-sort="price">Price</th>
+              <th class="py-2.5 px-2 text-right cursor-pointer hover:text-white" data-sort="tfChg"><span id="th-tf-chg">5m %</span></th>
+              <th class="py-2.5 px-2 text-right cursor-pointer hover:text-white hidden sm:table-cell" data-sort="chg24h">24h %</th>
+              <th class="py-2.5 px-2 text-right cursor-pointer hover:text-white" data-sort="volSpike">Vol Spike</th>
+              <th class="py-2.5 px-2 text-right cursor-pointer hover:text-white" data-sort="oiChg">OI Chg %</th>
+              <th class="py-2.5 px-2 text-right cursor-pointer hover:text-white hidden md:table-cell" data-sort="funding">Funding</th>
+              <th class="py-2.5 px-2 text-right cursor-pointer hover:text-white hidden lg:table-cell" data-sort="vol24h">24h Vol</th>
+              <th class="py-2.5 px-3 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="scanner-tbody" class="divide-y divide-[#141c2b] text-xs">
+            <tr>
+              <td colspan="11" class="py-14 text-center text-slate-500">
+                Connecting to Binance Futures API...
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- RIGHT: DEEP INSPECTOR PANEL -->
+    <aside class="xl:col-span-5 2xl:col-span-4 bg-[#0d121b] border border-[#1a2333] rounded-xl p-4 flex flex-col gap-3.5 sticky top-[64px]">
+      <!-- Inspector Header -->
+      <div class="flex items-start justify-between gap-2 border-b border-[#1a2333] pb-3">
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h2 id="insp-symbol" class="text-lg font-extrabold text-white tracking-tight">--</h2>
+            <span id="insp-badge" class="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-800 text-slate-300">SELECT COIN</span>
+            <span id="insp-score" class="px-2 py-0.5 rounded text-[10px] font-bold num bg-slate-800 text-slate-300">--/100</span>
+          </div>
+          <div class="flex items-center gap-2.5 mt-1">
+            <span id="insp-price" class="text-xl font-bold num text-white">$0.00</span>
+            <span id="insp-tf-chg" class="text-xs font-semibold num text-slate-400">0.00%</span>
+            <span id="insp-tf-pill" class="text-[10px] num px-1.5 py-0.5 rounded bg-[#131a27] border border-[#1a2333] text-slate-300">5m</span>
+          </div>
+        </div>
+        <button id="open-fullscreen-btn" class="shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/40 text-sky-300 text-xs font-bold transition">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+          </svg>
+          Full Screen Chart
+        </button>
+      </div>
+
+      <!-- COMPACT 40-CANDLE CANVAS CHART -->
+      <div class="bg-[#070a0f] border border-[#1a2333] rounded-xl p-2.5">
+        <div class="flex items-center justify-between text-[10px] text-slate-400 mb-1.5 px-1">
+          <div class="flex items-center gap-2">
+            <span id="chart-title" class="font-semibold text-slate-200">5m Chart (40 Candles)</span>
+            <span class="text-amber-400">● EMA9</span>
+            <span class="text-sky-400">● EMA21</span>
+          </div>
+          <span id="chart-hover" class="num text-slate-300">Hover candle</span>
+        </div>
+        <div class="relative w-full h-[210px] sm:h-[225px]">
+          <canvas id="candle-canvas" class="w-full h-full block rounded-lg cursor-crosshair"></canvas>
+        </div>
+      </div>
+
+      <!-- HISTORICAL POTENTIAL ANALYZER (LAST 150 CANDLES) -->
+      <div class="bg-[#090d14] border border-[#1a2333] rounded-xl p-3 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h3 class="text-[11px] font-bold uppercase tracking-wider text-slate-300">Historical Potential (Last 150 Candles)</h3>
+          <span id="hist-tf-badge" class="text-[10px] num text-slate-400">5m TF</span>
+        </div>
+        <div class="grid grid-cols-2 gap-2 text-xs">
+          <div class="bg-[#0d121b] border border-[#1a2333] rounded-lg p-2">
+            <div class="text-[10px] text-slate-400">Avg Breakout Move</div>
+            <div id="hist-avg-move" class="num font-bold text-emerald-400 text-sm mt-0.5">--</div>
+            <div id="hist-spike-count" class="text-[10px] text-slate-500 mt-0.5">Based on 0 past spikes</div>
+          </div>
+          <div class="bg-[#0d121b] border border-[#1a2333] rounded-lg p-2">
+            <div class="text-[10px] text-slate-400">Wick / Fakeout Risk</div>
+            <div id="hist-wick-risk" class="num font-bold text-amber-400 text-sm mt-0.5">--</div>
+            <div id="hist-wick-label" class="text-[10px] text-slate-500 mt-0.5">SL-Hunt Assessment</div>
+          </div>
+        </div>
+        <div class="bg-[#0d121b] border border-[#1a2333] rounded-lg p-2 flex items-center justify-between gap-2 text-xs">
+          <div>
+            <div class="text-[10px] text-slate-400">OI &amp; Funding Bias</div>
+            <div id="hist-oi-bias" class="font-semibold text-slate-200 mt-0.5">Waiting for OI data...</div>
+          </div>
+          <div class="text-right num text-[11px] shrink-0">
+            <div>OI: <span id="insp-oi-val" class="font-bold text-white">--</span></div>
+            <div>Fund: <span id="insp-fund-val" class="font-semibold text-slate-300">--</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- AUTO-CALCULATED TRADE PLAN (SUPPORTS BOTH LONG & SHORT) -->
+      <div id="trade-plan-box" class="bg-[#090d14] border border-[#1a2333] rounded-xl p-3 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h3 id="plan-title" class="text-[11px] font-bold uppercase tracking-wider text-emerald-400">Auto Trade Plan (LONG)</h3>
+          <span id="plan-risk" class="text-[10px] num font-bold px-2 py-0.5 rounded bg-[#131a27] text-slate-300">Risk: --%</span>
+        </div>
+        <div class="grid grid-cols-2 gap-2 text-xs">
+          <div class="bg-[#0d121b] border border-[#1a2333] rounded-lg p-2">
+            <div class="text-[10px] text-slate-400">Entry Zone</div>
+            <div id="plan-entry" class="num font-bold text-white mt-0.5">--</div>
+          </div>
+          <div class="bg-[#0d121b] border border-rose-500/30 rounded-lg p-2">
+            <div id="plan-sl-label" class="text-[10px] text-rose-400">Stop-Loss (Below Base)</div>
+            <div id="plan-sl" class="num font-bold text-rose-300 mt-0.5">--</div>
+          </div>
+          <div class="bg-[#0d121b] border border-emerald-500/30 rounded-lg p-2">
+            <div class="text-[10px] text-emerald-400">Target 1 (1:2 R:R)</div>
+            <div id="plan-tp1" class="num font-bold text-emerald-300 mt-0.5">--</div>
+          </div>
+          <div class="bg-[#0d121b] border border-emerald-500/30 rounded-lg p-2">
+            <div class="text-[10px] text-emerald-400">Target 2 (1:3 R:R)</div>
+            <div id="plan-tp2" class="num font-bold text-emerald-300 mt-0.5">--</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- EXTERNAL LINKS -->
+      <div class="grid grid-cols-3 gap-2">
+        <a id="link-binance" href="#" target="_blank" rel="noopener noreferrer" class="py-2 px-2 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 text-xs font-bold text-center transition">
+          Binance ↗
+        </a>
+        <a id="link-tv" href="#" target="_blank" rel="noopener noreferrer" class="py-2 px-2 rounded-lg bg-[#131a27] hover:bg-[#1c2638] border border-[#243047] text-slate-200 text-xs font-bold text-center transition">
+          TradingView ↗
+        </a>
+        <button id="copy-symbol-btn" type="button" class="py-2 px-2 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-300 text-xs font-bold text-center transition">
+          Copy Symbol
+        </button>
+      </div>
+    </aside>
+  </main>
+
+  <!-- FULL-SCREEN TRADINGVIEW ADVANCED CHART MODAL (100vw x 100vh) -->
+  <div id="tv-modal" class="hidden fixed inset-0 z-50 bg-[#070a0f] flex flex-col">
+    <!-- Modal Top Summary Bar -->
+    <div class="bg-[#0d121b] border-b border-[#1a2333] px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 shrink-0">
+      <div class="flex items-center gap-3 flex-wrap">
+        <span id="modal-symbol" class="text-base font-extrabold text-white tracking-tight">--</span>
+        <span id="modal-badge" class="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-800 text-slate-300">--</span>
+        <span id="modal-score" class="text-xs num font-bold text-emerald-400">Score: --</span>
+        <span class="text-slate-600">|</span>
+        <span class="text-xs text-slate-400">OI Chg: <strong id="modal-oi" class="num text-white">--</strong></span>
+        <span class="text-xs text-slate-400">Funding: <strong id="modal-funding" class="num text-white">--</strong></span>
+        <span class="text-slate-600 hidden md:inline">|</span>
+        <span id="modal-plan-summary" class="text-xs num text-slate-300 hidden md:inline">Plan: --</span>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <a id="modal-tv-ext" href="#" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/40 text-sky-300 text-xs font-bold transition">
+          Open on TradingView.com ↗
+        </a>
+        <button id="close-modal-btn" class="px-3 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-300 text-xs font-bold transition">
+          Close (Esc) ✕
+        </button>
+      </div>
+    </div>
+
+    <!-- Official TradingView Widget Container -->
+    <div id="tv-widget-container" class="flex-1 w-full h-full bg-[#070a0f]"></div>
+  </div>
+
+  <script>
+    /*************************************************************************
+     * EarlyPump Pro v2 — Production Engine
+     * Real-Time Binance USDT-M Futures (NO fake/demo fallback)
+     *************************************************************************/
+
+    const TF_TO_TV_INTERVAL = {
+      '5m': '5',
+      '15m': '15',
+      '1h': '60',
+      '4h': '240',
+      '1d': 'D',
+    };
+
+    const state = {
+      tf: '5m',
+      ws: null,
+      coins: new Map(), // symbol -> coin object
+      selectedSymbol: null,
+      sideFilter: 'all', // 'all', 'long', 'short', 'prepump'
+      sortKey: 'bestScore',
+      sortDir: 'desc',
+      soundEnabled: true,
+      alertedMap: new Map(),
+      scanRunning: false,
+      scanToken: 0,
+      deepScannedCount: 0,
+      hoverIdx: -1,
+      periodicScanTimer: null,
+      renderTimer: null,
+    };
+
+    // Web Audio API Alert Chime (triggers on >75 score Long/Short)
+    let audioCtx = null;
+    function playChime(isShort = false) {
+      if (!state.soundEnabled) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
+        const freqs = isShort ? [660, 440] : [880, 1318.5];
+        freqs.forEach((f, idx) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(f, now + idx * 0.1);
+          gain.gain.setValueAtTime(0.001, now + idx * 0.1);
+          gain.gain.exponentialRampToValueAtTime(0.12, now + idx * 0.1 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.1 + 0.25);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now + idx * 0.1);
+          osc.stop(now + idx * 0.1 + 0.28);
+        });
+      } catch (e) {}
+    }
+
+    function showToast(msg, type = 'info') {
+      const box = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const styles = {
+        info: 'bg-[#0d121b] border-[#243047] text-slate-200',
+        long: 'bg-emerald-950/95 border-emerald-500/50 text-emerald-200',
+        short: 'bg-rose-950/95 border-rose-500/50 text-rose-200',
+        warn: 'bg-amber-950/95 border-amber-500/50 text-amber-200',
+      };
+      el.className = `pointer-events-auto px-3.5 py-2.5 rounded-xl border shadow-2xl text-xs font-semibold backdrop-blur transition-all duration-300 ${styles[type] || styles.info}`;
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(8px)';
+        setTimeout(() => el.remove(), 300);
+      }, 3200);
+    }
+
+    function fmtPrice(p) {
+      if (!p || isNaN(p)) return '$0.00';
+      if (p >= 1000) return '$' + p.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      if (p >= 1) return '$' + p.toFixed(4);
+      if (p >= 0.01) return '$' + p.toFixed(5);
+      return '$' + p.toFixed(6);
+    }
+
+    function fmtVol(v) {
+      if (!v || isNaN(v)) return '$0';
+      if (v >= 1e9) return '$' + (v / 1e9).toFixed(2) + 'B';
+      if (v >= 1e6) return '$' + (v / 1e6).toFixed(1) + 'M';
+      if (v >= 1e3) return '$' + (v / 1e3).toFixed(0) + 'K';
+      return '$' + v.toFixed(0);
+    }
+
+    function fmtPct(val, decimals = 2) {
+      if (val === null || val === undefined || isNaN(val)) return '--';
+      const sign = val > 0 ? '+' : '';
+      return `${sign}${val.toFixed(decimals)}%`;
+    }
+
+    function calcEMA(arr, period) {
+      if (!arr.length) return [];
+      const k = 2 / (period + 1);
+      const out = [arr[0]];
+      for (let i = 1; i < arr.length; i++) {
+        out.push(arr[i] * k + out[i - 1] * (1 - k));
+      }
+      return out;
+    }
+
+    /*************************************************************************
+     * SCORING ENGINE (0-100 LONG & SHORT) + 150-CANDLE HISTORICAL POTENTIAL
+     *************************************************************************/
+    function analyzeCoinDeep(coin) {
+      const klines = coin.klines;
+      if (!klines || klines.length < 25) return;
+
+      const len = klines.length;
+      const curr = klines[len - 1];
+      const prev15 = klines.slice(Math.max(0, len - 16), len - 1);
+      const avgVol = prev15.reduce((s, k) => s + k.volume, 0) / Math.max(1, prev15.length);
+
+      coin.tfChg = curr.open > 0 ? ((curr.close - curr.open) / curr.open) * 100 : 0;
+      coin.volSpike = avgVol > 0 ? curr.volume / avgVol : 1.0;
+
+      // Consolidation base (10 candles prior to current)
+      const baseSlice = klines.slice(Math.max(0, len - 11), len - 1);
+      let baseHigh = -Infinity, baseLow = Infinity;
+      baseSlice.forEach(k => {
+        if (k.high > baseHigh) baseHigh = k.high;
+        if (k.low < baseLow) baseLow = k.low;
+      });
+      coin.baseHigh = baseHigh;
+      coin.baseLow = baseLow;
+      coin.baseRange = baseLow > 0 ? ((baseHigh - baseLow) / baseLow) * 100 : 5;
+
+      // EMA 9 & 21 for trend alignment
+      const closes = klines.map(k => k.close);
+      const ema9 = calcEMA(closes, 9);
+      const ema21 = calcEMA(closes, 21);
+      const lastEma9 = ema9[len - 1];
+      const lastEma21 = ema21[len - 1];
+
+      // OI Change % (compare latest OI to 3-4 periods ago if available)
+      let oiChg = 0;
+      if (coin.oiHist && coin.oiHist.length >= 2) {
+        const latestOI = coin.oiHist[coin.oiHist.length - 1];
+        const prevIdx = Math.max(0, coin.oiHist.length - 4);
+        const oldOI = coin.oiHist[prevIdx];
+        if (oldOI > 0) oiChg = ((latestOI - oldOI) / oldOI) * 100;
+      }
+      coin.oiChg = oiChg;
+
+      // 150-Candle Historical Potential Analyzer
+      let moveSum = 0, spikeCount = 0;
+      let wickRatioSum = 0, wickCount = 0;
+      for (let i = 15; i < len - 5; i++) {
+        let localVolAvg = 0;
+        for (let j = i - 15; j < i; j++) localVolAvg += klines[j].volume;
+        localVolAvg /= 15;
+        const k = klines[i];
+        if (localVolAvg > 0 && k.volume / localVolAvg >= 2.0) {
+          spikeCount++;
+          const isBull = k.close >= k.open;
+          // Measure max favorable directional move over next 3-5 candles
+          let bestMove = 0;
+          for (let f = 1; f <= 5; f++) {
+            const fk = klines[i + f];
+            const m = isBull
+              ? ((fk.high - k.close) / k.close) * 100
+              : ((k.close - fk.low) / k.close) * 100;
+            if (m > bestMove) bestMove = m;
+          }
+          moveSum += Math.max(0, bestMove);
+
+          // Wick-to-body ratio on high-volume candle
+          const body = Math.abs(k.close - k.open);
+          const totalRange = k.high - k.low;
+          const wick = Math.max(0, totalRange - body);
+          if (totalRange > 0) {
+            wickRatioSum += (wick / totalRange) * 100;
+            wickCount++;
+          }
+        }
+      }
+      coin.histAvgMove = spikeCount > 0 ? moveSum / spikeCount : 0;
+      coin.histSpikeCount = spikeCount;
+      coin.histWickRisk = wickCount > 0 ? wickRatioSum / wickCount : 35;
+
+      // Dynamic overextended thresholds by TF (single-candle stretch check)
+      const maxEarlyMove = state.tf === '5m' ? 4.8 : state.tf === '15m' ? 6.0 : state.tf === '1h' ? 8.5 : 13.0;
+      const minEarlyMove = state.tf === '5m' ? 0.8 : state.tf === '15m' ? 1.2 : state.tf === '1h' ? 1.8 : 2.5;
+      const isOverextended = Math.abs(coin.tfChg) > maxEarlyMove * 1.15;
+
+      // Track EMA9 / Base Breakout condition for Direction Lock
+      coin.aboveEma9OrBase = curr.close >= lastEma9 || curr.close > baseHigh * 0.998;
+
+      // --- CALCULATE LONG SCORE (0-100) — STRICTLY GREEN CANDLES ONLY ---
+      let longScore = 0;
+      if (coin.tfChg > 0) {
+        if (coin.tfChg >= minEarlyMove && coin.tfChg <= maxEarlyMove) {
+          longScore += 28;
+        } else if (coin.tfChg > 0.25 && coin.tfChg < minEarlyMove) {
+          longScore += 14;
+        }
+        if (curr.close > baseHigh * 0.998 && curr.close >= lastEma9) longScore += 16;
+        else if (curr.close >= lastEma9) longScore += 8;
+        if (coin.baseRange <= 3.5) longScore += 10;
+        if (coin.volSpike >= 3.0) longScore += 22;
+        else if (coin.volSpike >= 2.0) longScore += 15;
+        else if (coin.volSpike >= 1.5) longScore += 7;
+        if (coin.oiChg >= 1.5) longScore += 16;
+        else if (coin.oiChg >= 0.4) longScore += 9;
+        if (coin.funding <= -0.0001) longScore += 8; // Short squeeze fuel
+        else if (coin.funding <= 0.0001) longScore += 4;
+        if (isOverextended) longScore = Math.max(10, longScore - 40);
+      }
+      coin.longScore = Math.min(100, Math.round(longScore));
+
+      // --- CALCULATE SHORT SCORE (0-100) — STRICTLY RED CANDLES ONLY ---
+      let shortScore = 0;
+      if (coin.tfChg < 0) {
+        if (coin.tfChg <= -minEarlyMove && coin.tfChg >= -maxEarlyMove) {
+          shortScore += 28;
+        } else if (coin.tfChg < -0.25 && coin.tfChg > -minEarlyMove) {
+          shortScore += 14;
+        }
+        if (curr.close < baseLow * 1.002 && curr.close <= lastEma9) shortScore += 16;
+        else if (curr.close <= lastEma9) shortScore += 8;
+        if (coin.baseRange <= 3.5) shortScore += 10;
+        if (coin.volSpike >= 3.0) shortScore += 22;
+        else if (coin.volSpike >= 2.0) shortScore += 15;
+        else if (coin.volSpike >= 1.5) shortScore += 7;
+        if (coin.oiChg >= 1.5) shortScore += 16; // Fresh shorts building
+        else if (coin.oiChg >= 0.4) shortScore += 9;
+        if (coin.funding >= 0.00025) shortScore += 8; // Trapped longs
+        else if (coin.funding >= 0.0001) shortScore += 4;
+        if (isOverextended) shortScore = Math.max(10, shortScore - 40);
+      }
+      coin.shortScore = Math.min(100, Math.round(shortScore));
+
+      // Dominant Side Separation
+      if (coin.tfChg > 0 && coin.longScore >= coin.shortScore) {
+        coin.bias = 'LONG';
+        coin.bestScore = coin.longScore;
+      } else if (coin.tfChg < 0 && coin.shortScore > coin.longScore) {
+        coin.bias = 'SHORT';
+        coin.bestScore = coin.shortScore;
+      } else {
+        coin.bias = coin.tfChg >= 0 ? 'LONG' : 'SHORT';
+        coin.bestScore = Math.max(coin.longScore, coin.shortScore);
+      }
+
+      // Strict Signal Classification: FRESH EARLY vs HOT MOMENTUM Split
+      const isQuietLong24h = coin.chg24h >= -5 && coin.chg24h <= 10;
+      const isQuietShort24h = coin.chg24h >= -10 && coin.chg24h <= 5;
+
+      if (isOverextended) {
+        coin.signal = 'LATE';
+      } else if (coin.bias === 'LONG' && coin.tfChg > 0 && coin.aboveEma9OrBase && coin.longScore >= 58) {
+        if (isQuietLong24h && coin.volSpike >= 1.5 && coin.oiChg > 0) {
+          coin.signal = 'FRESH_LONG';
+          maybeAlert(coin, false);
+        } else if (coin.chg24h > 10) {
+          coin.signal = 'HOT_LONG';
+        } else {
+          coin.signal = 'FRESH_LONG';
+          maybeAlert(coin, false);
+        }
+      } else if (coin.bias === 'SHORT' && coin.tfChg < 0 && coin.shortScore >= 58) {
+        if (isQuietShort24h && coin.volSpike >= 1.5 && coin.oiChg > 0) {
+          coin.signal = 'FRESH_SHORT';
+          maybeAlert(coin, true);
+        } else if (coin.chg24h < -10) {
+          coin.signal = 'HOT_SHORT';
+        } else {
+          coin.signal = 'FRESH_SHORT';
+          maybeAlert(coin, true);
+        }
+      } else if (coin.volSpike >= 2.0 && coin.tfChg >= 0 && coin.tfChg < minEarlyMove && coin.oiChg > 0 && coin.chg24h < 10) {
+        coin.signal = 'PREPUMP';
+      } else if (coin.volSpike >= 2.0 && coin.tfChg < 0 && coin.oiChg < 0) {
+        coin.signal = 'DUMP_UNWIND';
+      } else {
+        coin.signal = 'WATCHING';
+      }
+
+      // Human-readable OI & Funding Bias
+      if (coin.tfChg >= 0 && coin.oiChg >= 0.8 && coin.funding <= 0) {
+        coin.oiBiasText = 'Fresh Long Buildup + Short Squeeze Fuel';
+      } else if (coin.tfChg >= 0 && coin.oiChg >= 0.8) {
+        coin.oiBiasText = 'Fresh Long Buildup (Strong Momentum)';
+      } else if (coin.tfChg < 0 && coin.oiChg >= 0.8 && coin.funding > 0.00015) {
+        coin.oiBiasText = 'Fresh Short Buildup + Trapped Longs';
+      } else if (coin.tfChg < 0 && coin.oiChg >= 0.8) {
+        coin.oiBiasText = 'Fresh Short Buildup (Bearish Flow)';
+      } else if (coin.oiChg < -0.8) {
+        coin.oiBiasText = 'Position Unwinding / Short Covering';
+      } else {
+        coin.oiBiasText = 'Neutral OI Flow — Watching Volume';
+      }
+
+      coin.deepScanned = true;
+    }
+
+    function maybeAlert(coin, isShort) {
+      if (coin.bestScore < 65) return;
+      const now = Date.now();
+      const last = state.alertedMap.get(coin.symbol) || 0;
+      if (now - last < 180000) return; // 3 min cooldown per pair
+      state.alertedMap.set(coin.symbol, now);
+      playChime(isShort);
+      showToast(
+        `${isShort ? '🔴 FRESH SHORT' : '🟢 FRESH LONG'}: ${coin.symbol} (${coin.bestScore}/100) • ${fmtPct(coin.tfChg)} • Vol ${coin.volSpike.toFixed(1)}x`,
+        isShort ? 'short' : 'long'
+      );
+    }
+
+    /*************************************************************************
+     * STAGE 1 & STAGE 2 LIVE BINANCE FUTURES ENGINE
+     *************************************************************************/
+    function setConnStatus(status, text) {
+      const pill = document.getElementById('conn-pill');
+      const dot = document.getElementById('conn-dot');
+      const label = document.getElementById('conn-text');
+      label.textContent = text;
+      if (status === 'live') {
+        pill.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-xs font-semibold text-emerald-400';
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400 pulse-soft';
+        document.getElementById('error-banner').classList.add('hidden');
+      } else if (status === 'error') {
+        pill.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-rose-500/15 border border-rose-500/40 text-xs font-semibold text-rose-400';
+        dot.className = 'w-2 h-2 rounded-full bg-rose-500';
+        document.getElementById('error-banner').classList.remove('hidden');
+      } else {
+        pill.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#0d121b] border border-[#1a2333] text-xs font-medium text-sky-400';
+        dot.className = 'w-2 h-2 rounded-full bg-sky-400 pulse-soft';
+      }
+    }
+
+    async function initBinanceEngine() {
+      setConnStatus('connecting', 'Connecting Binance...');
+      if (state.ws) { try { state.ws.close(); } catch (e) {} state.ws = null; }
+
+      try {
+        // Stage 1: Fetch 24hr tickers + Funding Rates in parallel
+        const [tickerRes, premRes] = await Promise.all([
+          fetch('https://fapi.binance.com/fapi/v1/ticker/24hr'),
+          fetch('https://fapi.binance.com/fapi/v1/premiumIndex'),
+        ]);
+        if (!tickerRes.ok || !premRes.ok) throw new Error('Binance API HTTP Error');
+
+        const [tickers, premiums] = await Promise.all([tickerRes.json(), premRes.json()]);
+        const fundingMap = new Map();
+        premiums.forEach(p => fundingMap.set(p.symbol, parseFloat(p.lastFundingRate) || 0));
+
+        state.coins.clear();
+        tickers.forEach(t => {
+          if (!t.symbol.endsWith('USDT')) return;
+          const vol24h = parseFloat(t.quoteVolume) || 0;
+          state.coins.set(t.symbol, {
+            symbol: t.symbol,
+            price: parseFloat(t.lastPrice) || 0,
+            chg24h: parseFloat(t.priceChangePercent) || 0,
+            vol24h,
+            funding: fundingMap.get(t.symbol) || 0,
+            tfChg: 0,
+            volSpike: 1.0,
+            oiChg: 0,
+            baseHigh: 0,
+            baseLow: 0,
+            baseRange: 0,
+            klines: [],
+            oiHist: [],
+            histAvgMove: 0,
+            histSpikeCount: 0,
+            histWickRisk: 0,
+            oiBiasText: 'Click to deep scan',
+            longScore: 0,
+            shortScore: 0,
+            bestScore: 0,
+            bias: 'LONG',
+            signal: 'WATCHING',
+            deepScanned: false,
+          });
+        });
+
+        connectWebSocket();
+        setConnStatus('live', 'Live Binance Futures');
+        renderAll();
+
+        // Start Stage 2 Deep Scan immediately
+        runStage2DeepScan();
+
+        // Periodic refresh every 45 seconds
+        if (state.periodicScanTimer) clearInterval(state.periodicScanTimer);
+        state.periodicScanTimer = setInterval(() => {
+          if (!state.scanRunning) runStage2DeepScan();
+        }, 45000);
+
+      } catch (err) {
+        console.error('Binance API failed:', err);
+        setConnStatus('error', 'API Blocked / Offline');
+        document.getElementById('scanner-tbody').innerHTML = `
+          <tr>
+            <td colspan="11" class="py-16 text-center text-rose-300/90 text-xs">
+              Unable to reach <strong>fapi.binance.com</strong>. Enable Cloudflare WARP (1.1.1.1) or VPN and click <strong>Retry Connection</strong> above.
+            </td>
+          </tr>`;
+      }
+    }
+
+    function connectWebSocket() {
+      try {
+        const ws = new WebSocket('wss://fstream.binance.com/ws/!miniTicker@arr');
+        state.ws = ws;
+        ws.onmessage = (ev) => {
+          const arr = JSON.parse(ev.data);
+          for (let i = 0; i < arr.length; i++) {
+            const t = arr[i];
+            const c = state.coins.get(t.s);
+            if (!c) continue;
+            const p = parseFloat(t.c);
+            c.price = p;
+            c.vol24h = parseFloat(t.q);
+            if (c.klines.length > 0) {
+              const last = c.klines[c.klines.length - 1];
+              last.close = p;
+              if (p > last.high) last.high = p;
+              if (p < last.low) last.low = p;
+              c.tfChg = last.open > 0 ? ((p - last.open) / last.open) * 100 : 0;
+            }
+          }
+        };
+        ws.onerror = () => {
+          setConnStatus('error', 'WebSocket Disconnected');
+        };
+      } catch (e) {
+        setConnStatus('error', 'WebSocket Failed');
+      }
+    }
+
+    async function fetchDeepCoinData(symbol, tf) {
+      const coin = state.coins.get(symbol);
+      if (!coin) return;
+      try {
+        const [kRes, oiRes] = await Promise.all([
+          fetch(`https://fapi.binance.com/fapi/v1/klines?symbol=${symbol}&interval=${tf}&limit=150`),
+          fetch(`https://fapi.binance.com/futures/data/openInterestHist?symbol=${symbol}&period=${tf}&limit=20`).catch(() => null),
+        ]);
+        if (kRes && kRes.ok) {
+          const rawK = await kRes.json();
+          coin.klines = rawK.map(k => ({
+            time: k[0],
+            open: parseFloat(k[1]),
+            high: parseFloat(k[2]),
+            low: parseFloat(k[3]),
+            close: parseFloat(k[4]),
+            volume: parseFloat(k[7]), // Quote USDT volume
+          }));
+        }
+        if (oiRes && oiRes.ok) {
+          const rawOI = await oiRes.json();
+          if (Array.isArray(rawOI)) {
+            coin.oiHist = rawOI.map(o => parseFloat(o.sumOpenInterestValue) || parseFloat(o.sumOpenInterest) || 0);
+          }
+        }
+        analyzeCoinDeep(coin);
+      } catch (e) {
+        // Ignore single pair error
+      }
+    }
+
+    async function runStage2DeepScan() {
+      if (state.coins.size === 0) return;
+      const myToken = ++state.scanToken;
+      state.scanRunning = true;
+      const tf = state.tf;
+      const minVol = parseFloat(document.getElementById('filter-vol').value) || 5000000;
+
+      // Pick Top 32 active movers (balanced between volume & volatility)
+      const candidates = Array.from(state.coins.values())
+        .filter(c => c.vol24h >= minVol)
+        .sort((a, b) => (Math.abs(b.chg24h) * Math.log10(b.vol24h)) - (Math.abs(a.chg24h) * Math.log10(a.vol24h)))
+        .slice(0, 32);
+
+      const progText = document.getElementById('scan-progress-text');
+      const progBar = document.getElementById('scan-progress-bar');
+      let done = 0;
+
+      // Staggered batches of 4 concurrent requests
+      const batchSize = 4;
+      for (let i = 0; i < candidates.length; i += batchSize) {
+        if (state.scanToken !== myToken) return; // Aborted due to TF change
+        const batch = candidates.slice(i, i + batchSize);
+        await Promise.all(batch.map(c => fetchDeepCoinData(c.symbol, tf)));
+        done += batch.length;
+        progText.textContent = `Deep Scan (${tf}): ${done}/${candidates.length}`;
+        progBar.style.width = `${Math.round((done / candidates.length) * 100)}%`;
+
+        // Auto-select top scored coin if nothing selected yet
+        if (!state.selectedSymbol && done >= batchSize) {
+          const best = Array.from(state.coins.values())
+            .filter(c => c.deepScanned)
+            .sort((a, b) => b.bestScore - a.bestScore)[0];
+          if (best) state.selectedSymbol = best.symbol;
+        }
+
+        renderAll();
+        await new Promise(r => setTimeout(r, 140));
+      }
+
+      state.scanRunning = false;
+      renderAll();
+    }
+
+    /*************************************************************************
+     * RENDERING: TOP 5 LEADERBOARDS, TABLE, INSPECTOR & CANVAS CHART
+     *************************************************************************/
+    function getBadgeHTML(signal) {
+      switch (signal) {
+        case 'FRESH_LONG':
+          return `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">⚡ FRESH LONG</span>`;
+        case 'FRESH_SHORT':
+          return `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40">⚡ FRESH SHORT</span>`;
+        case 'HOT_LONG':
+          return `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40">🔥 HOT LONG</span>`;
+        case 'HOT_SHORT':
+          return `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-orange-500/20 text-orange-300 border border-orange-500/40">🔥 HOT SHORT</span>`;
+        case 'PREPUMP':
+          return `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-yellow-500/20 text-yellow-300 border border-yellow-500/40">⏳ PRE-PUMP</span>`;
+        case 'DUMP_UNWIND':
+          return `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-orange-950/80 text-orange-300 border border-orange-500/35">📉 DUMP / UNWIND</span>`;
+        case 'LATE':
+          return `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-950 text-rose-400 border border-rose-500/30">⚠ LATE / RISK</span>`;
+        default:
+          return `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-[#131a27] text-slate-400">WATCHING</span>`;
+      }
+    }
+
+    function renderTop5() {
+      const scanned = Array.from(state.coins.values()).filter(c => c.deepScanned && c.signal !== 'LATE');
+
+      // Direction Lock + Dominant Side Separation: strictly mutually exclusive
+      const topLongs = scanned
+        .filter(c => c.bias === 'LONG' && c.tfChg > 0 && c.aboveEma9OrBase && c.longScore >= 30)
+        .sort((a, b) => b.longScore - a.longScore)
+        .slice(0, 5);
+
+      const topShorts = scanned
+        .filter(c => c.bias === 'SHORT' && c.tfChg < 0 && c.shortScore >= 30)
+        .sort((a, b) => b.shortScore - a.shortScore)
+        .slice(0, 5);
+
+      const longEl = document.getElementById('top5-long-list');
+      if (topLongs.length === 0) {
+        longEl.innerHTML = `<div class="col-span-5 py-3 text-center text-xs text-slate-500">No strong Early LONG setups yet on ${state.tf}...</div>`;
+      } else {
+        longEl.innerHTML = topLongs.map(c => {
+          const isHot = c.chg24h > 10;
+          const tag = isHot
+            ? `<span class="text-[9px] font-bold text-amber-300">HOT</span>`
+            : `<span class="text-[9px] font-bold text-emerald-300">FRESH</span>`;
+          return `
+          <button onclick="selectCoin('${c.symbol}')" class="text-left p-2 rounded-lg bg-[#090d14] hover:bg-[#131c29] border ${state.selectedSymbol === c.symbol ? 'border-emerald-400' : 'border-emerald-500/20'} transition flex flex-col justify-between gap-1">
+            <div class="flex items-center justify-between gap-1">
+              <span class="font-bold text-xs text-white truncate">${c.symbol.replace('USDT', '')}</span>
+              <span class="num text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300">${c.longScore}</span>
+            </div>
+            <div class="flex items-center justify-between text-[10px] num">
+              <span class="${c.tfChg >= 0 ? 'text-emerald-400' : 'text-rose-400'} font-semibold">${fmtPct(c.tfChg)}</span>
+              <span class="text-slate-400">${c.volSpike.toFixed(1)}x</span>
+            </div>
+            <div class="text-[10px] num text-slate-400 flex items-center justify-between">
+              <span>OI: <strong class="${c.oiChg >= 0 ? 'text-emerald-300' : 'text-rose-300'}">${fmtPct(c.oiChg, 1)}</strong></span>
+              ${tag}
+            </div>
+          </button>
+        `;
+        }).join('');
+      }
+
+      const shortEl = document.getElementById('top5-short-list');
+      if (topShorts.length === 0) {
+        shortEl.innerHTML = `<div class="col-span-5 py-3 text-center text-xs text-slate-500">No strong Early SHORT setups yet on ${state.tf}...</div>`;
+      } else {
+        shortEl.innerHTML = topShorts.map(c => {
+          const isHot = c.chg24h < -10;
+          const tag = isHot
+            ? `<span class="text-[9px] font-bold text-orange-300">HOT</span>`
+            : `<span class="text-[9px] font-bold text-rose-300">FRESH</span>`;
+          return `
+          <button onclick="selectCoin('${c.symbol}')" class="text-left p-2 rounded-lg bg-[#090d14] hover:bg-[#1e141b] border ${state.selectedSymbol === c.symbol ? 'border-rose-400' : 'border-rose-500/20'} transition flex flex-col justify-between gap-1">
+            <div class="flex items-center justify-between gap-1">
+              <span class="font-bold text-xs text-white truncate">${c.symbol.replace('USDT', '')}</span>
+              <span class="num text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300">${c.shortScore}</span>
+            </div>
+            <div class="flex items-center justify-between text-[10px] num">
+              <span class="${c.tfChg >= 0 ? 'text-emerald-400' : 'text-rose-400'} font-semibold">${fmtPct(c.tfChg)}</span>
+              <span class="text-slate-400">${c.volSpike.toFixed(1)}x</span>
+            </div>
+            <div class="text-[10px] num text-slate-400 flex items-center justify-between">
+              <span>OI: <strong class="${c.oiChg >= 0 ? 'text-rose-300' : 'text-slate-300'}">${fmtPct(c.oiChg, 1)}</strong></span>
+              ${tag}
+            </div>
+          </button>
+        `;
+        }).join('');
+      }
+    }
+
+    function renderTable() {
+      const tbody = document.getElementById('scanner-tbody');
+      if (state.coins.size === 0) return;
+
+      const search = document.getElementById('search-input').value.trim().toUpperCase();
+      const minVol = parseFloat(document.getElementById('filter-vol').value) || 0;
+      const hideLate = document.getElementById('filter-hide-late').checked;
+
+      let list = Array.from(state.coins.values());
+      const scannedCount = list.filter(c => c.deepScanned).length;
+      document.getElementById('pair-stats').textContent = `${list.length} Pairs • ${scannedCount} Deep Scanned (${state.tf})`;
+
+      list = list.filter(c => {
+        // Search Filter Bypass: when searching a specific symbol, ignore all other filters
+        if (search) {
+          return c.symbol.includes(search);
+        }
+        if (c.vol24h < minVol) return false;
+        if (hideLate && c.signal === 'LATE') return false;
+        if (state.sideFilter === 'fresh' && !(c.signal === 'FRESH_LONG' || c.signal === 'FRESH_SHORT')) return false;
+        if (state.sideFilter === 'hot' && !(c.signal === 'HOT_LONG' || c.signal === 'HOT_SHORT')) return false;
+        if (state.sideFilter === 'long' && !(c.bias === 'LONG' && c.tfChg > 0 && (c.signal === 'FRESH_LONG' || c.signal === 'HOT_LONG' || c.longScore >= 45))) return false;
+        if (state.sideFilter === 'short' && !(c.bias === 'SHORT' && c.tfChg < 0 && (c.signal === 'FRESH_SHORT' || c.signal === 'HOT_SHORT' || c.shortScore >= 45))) return false;
+        if (state.sideFilter === 'prepump' && c.signal !== 'PREPUMP') return false;
+        return true;
+      });
+
+      // Always prioritize deepScanned coins at the top (no 0.00% unscanned clutter)
+      list.sort((a, b) => {
+        if (a.deepScanned !== b.deepScanned) return a.deepScanned ? -1 : 1;
+        const va = a[state.sortKey];
+        const vb = b[state.sortKey];
+        if (typeof va === 'string') return state.sortDir === 'asc' ? va.localeCompare(vb) : vb.localeCompare(va);
+        return state.sortDir === 'asc' ? va - vb : vb - va;
+      });
+
+      const visible = list.slice(0, 60);
+      if (visible.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="11" class="py-12 text-center text-slate-500">No pairs match current filters.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = visible.map(c => {
+        const sel = c.symbol === state.selectedSymbol ? 'bg-[#151e2e]' : 'hover:bg-[#111826]';
+        const scoreColor = c.bestScore >= 70
+          ? (c.bias === 'LONG' ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' : 'bg-rose-500/20 text-rose-300 border-rose-500/40')
+          : 'bg-[#131a27] text-slate-400 border-[#1e293b]';
+        const fundPct = (c.funding * 100).toFixed(4) + '%';
+        const fundColor = c.funding < 0 ? 'text-emerald-400' : (c.funding > 0.0002 ? 'text-rose-400' : 'text-slate-400');
+
+        return `
+          <tr onclick="selectCoin('${c.symbol}')" class="cursor-pointer transition ${sel}">
+            <td class="py-2.5 px-3 font-bold text-white whitespace-nowrap">
+              ${c.symbol.replace('USDT', '')}<span class="text-slate-500 font-normal text-[10px]">/USDT</span>
+            </td>
+            <td class="py-2.5 px-2 whitespace-nowrap">${getBadgeHTML(c.signal)}</td>
+            <td class="py-2.5 px-2 text-center whitespace-nowrap">
+              <span class="num text-[11px] font-bold px-2 py-0.5 rounded border ${scoreColor}">
+                ${c.deepScanned ? c.bestScore : '--'}
+              </span>
+            </td>
+            <td class="py-2.5 px-2 text-right num text-slate-100 whitespace-nowrap">${fmtPrice(c.price)}</td>
+            <td class="py-2.5 px-2 text-right num font-semibold ${c.tfChg >= 0 ? 'text-emerald-400' : 'text-rose-400'} whitespace-nowrap">
+              ${c.deepScanned ? fmtPct(c.tfChg) : '<span class="text-slate-600">--</span>'}
+            </td>
+            <td class="py-2.5 px-2 text-right num ${c.chg24h >= 0 ? 'text-emerald-400' : 'text-rose-400'} hidden sm:table-cell whitespace-nowrap">${fmtPct(c.chg24h)}</td>
+            <td class="py-2.5 px-2 text-right num ${c.volSpike >= 2.5 ? 'text-amber-300 font-bold' : 'text-slate-400'} whitespace-nowrap">
+              ${c.deepScanned ? c.volSpike.toFixed(1) + 'x' : '--'}
+            </td>
+            <td class="py-2.5 px-2 text-right num ${c.oiChg >= 1 ? 'text-emerald-300 font-bold' : (c.oiChg <= -1 ? 'text-rose-300' : 'text-slate-400')} whitespace-nowrap">
+              ${c.deepScanned ? fmtPct(c.oiChg, 1) : '--'}
+            </td>
+            <td class="py-2.5 px-2 text-right num ${fundColor} hidden md:table-cell whitespace-nowrap">${fundPct}</td>
+            <td class="py-2.5 px-2 text-right num text-slate-400 hidden lg:table-cell whitespace-nowrap">${fmtVol(c.vol24h)}</td>
+            <td class="py-2.5 px-3 text-right whitespace-nowrap">
+              <div class="inline-flex items-center gap-1">
+                <button onclick="event.stopPropagation(); selectCoin('${c.symbol}')" class="px-2 py-1 rounded bg-[#131a27] hover:bg-emerald-500/20 hover:text-emerald-300 text-[10px] font-semibold text-slate-300 transition">Inspect</button>
+                <button onclick="event.stopPropagation(); openFullChartModal('${c.symbol}')" title="Open Full Screen TradingView Chart" class="p-1 rounded bg-[#131a27] hover:bg-sky-500/20 hover:text-sky-300 text-slate-400 transition">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+                  </svg>
+                </button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    async function selectCoin(symbol) {
+      state.selectedSymbol = symbol;
+      const coin = state.coins.get(symbol);
+      renderTable();
+      renderTop5();
+      renderInspector();
+      // On-demand deep fetch if not yet scanned for active TF
+      if (coin && !coin.deepScanned) {
+        await fetchDeepCoinData(symbol, state.tf);
+        renderAll();
+      }
+    }
+
+    function computeTradePlan(coin) {
+      const isShort = coin.bias === 'SHORT';
+      const p = coin.price || 1;
+      let entryLow, entryHigh, sl, tp1, tp2, riskPct;
+
+      if (!isShort) {
+        entryLow = coin.baseHigh ? Math.min(p, coin.baseHigh * 1.002) : p * 0.996;
+        entryHigh = p;
+        const mid = (entryLow + entryHigh) / 2;
+        sl = coin.baseLow ? coin.baseLow * 0.996 : mid * 0.98;
+        if (sl >= mid * 0.992) sl = mid * 0.982;
+        const risk = Math.max(mid - sl, mid * 0.008);
+        riskPct = (risk / mid) * 100;
+        tp1 = mid + risk * 2;
+        tp2 = mid + risk * 3;
+      } else {
+        entryLow = p;
+        entryHigh = coin.baseLow ? Math.max(p, coin.baseLow * 0.998) : p * 1.004;
+        const mid = (entryLow + entryHigh) / 2;
+        sl = coin.baseHigh ? coin.baseHigh * 1.004 : mid * 1.02;
+        if (sl <= mid * 1.008) sl = mid * 1.018;
+        const risk = Math.max(sl - mid, mid * 0.008);
+        riskPct = (risk / mid) * 100;
+        tp1 = Math.max(0, mid - risk * 2);
+        tp2 = Math.max(0, mid - risk * 3);
+      }
+      return { isShort, entryLow, entryHigh, sl, tp1, tp2, riskPct };
+    }
+
+    function renderInspector() {
+      const coin = state.coins.get(state.selectedSymbol);
+      if (!coin) return;
+
+      document.getElementById('insp-symbol').textContent = coin.symbol;
+      document.getElementById('insp-badge').outerHTML = `<span id="insp-badge">${getBadgeHTML(coin.signal)}</span>`;
+      document.getElementById('insp-score').textContent = coin.deepScanned ? `${coin.bestScore}/100` : '--/100';
+      document.getElementById('insp-price').textContent = fmtPrice(coin.price);
+
+      const chgEl = document.getElementById('insp-tf-chg');
+      chgEl.textContent = coin.deepScanned ? fmtPct(coin.tfChg) : '--';
+      chgEl.className = `text-xs font-semibold num ${coin.tfChg >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+
+      document.getElementById('insp-tf-pill').textContent = state.tf;
+      document.getElementById('chart-title').textContent = `${state.tf} Chart (40 Candles)`;
+      document.getElementById('hist-tf-badge').textContent = `${state.tf} TF`;
+
+      // Historical Potential
+      document.getElementById('hist-avg-move').textContent = coin.histSpikeCount > 0 ? `+${coin.histAvgMove.toFixed(2)}%` : 'N/A';
+      document.getElementById('hist-spike-count').textContent = `Based on ${coin.histSpikeCount} past >2x vol spikes`;
+
+      const wickVal = coin.histWickRisk || 0;
+      const wickEl = document.getElementById('hist-wick-risk');
+      wickEl.textContent = coin.deepScanned ? `${wickVal.toFixed(0)}%` : '--';
+      const wickLabel = wickVal > 58 ? 'High SL-Hunt Risk' : wickVal > 42 ? 'Moderate Wicks' : 'Clean Follow-Through';
+      wickEl.className = `num font-bold text-sm mt-0.5 ${wickVal > 58 ? 'text-rose-400' : wickVal > 42 ? 'text-amber-400' : 'text-emerald-400'}`;
+      document.getElementById('hist-wick-label').textContent = wickLabel;
+
+      document.getElementById('hist-oi-bias').textContent = coin.oiBiasText;
+      document.getElementById('insp-oi-val').textContent = coin.deepScanned ? fmtPct(coin.oiChg, 2) : '--';
+      document.getElementById('insp-fund-val').textContent = `${(coin.funding * 100).toFixed(4)}%`;
+
+      // Auto Trade Plan (Long or Short)
+      const plan = computeTradePlan(coin);
+      const titleEl = document.getElementById('plan-title');
+      titleEl.textContent = plan.isShort ? 'Auto Trade Plan (SHORT)' : 'Auto Trade Plan (LONG)';
+      titleEl.className = `text-[11px] font-bold uppercase tracking-wider ${plan.isShort ? 'text-rose-400' : 'text-emerald-400'}`;
+      document.getElementById('plan-sl-label').textContent = plan.isShort ? 'Stop-Loss (Above Base)' : 'Stop-Loss (Below Base)';
+      document.getElementById('plan-risk').textContent = `Risk: ${plan.riskPct.toFixed(2)}%`;
+      document.getElementById('plan-entry').textContent = `${fmtPrice(plan.entryLow)} – ${fmtPrice(plan.entryHigh)}`;
+      document.getElementById('plan-sl').textContent = fmtPrice(plan.sl);
+      document.getElementById('plan-tp1').textContent = fmtPrice(plan.tp1);
+      document.getElementById('plan-tp2').textContent = fmtPrice(plan.tp2);
+
+      // Links
+      document.getElementById('link-binance').href = `https://www.binance.com/en/futures/${coin.symbol}`;
+      document.getElementById('link-tv').href = `https://www.tradingview.com/chart/?symbol=BINANCE:${coin.symbol}.P&interval=${TF_TO_TV_INTERVAL[state.tf]}`;
+
+      drawCandleChart(coin);
+    }
+
+    function drawCandleChart(coin) {
+      const canvas = document.getElementById('candle-canvas');
+      if (!canvas) return;
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+      const W = rect.width, H = rect.height;
+
+      ctx.fillStyle = '#070a0f';
+      ctx.fillRect(0, 0, W, H);
+
+      if (!coin.klines || coin.klines.length === 0) {
+        ctx.fillStyle = '#64748b';
+        ctx.font = '12px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`Loading ${state.tf} candles...`, W / 2, H / 2);
+        return;
+      }
+
+      const slice = coin.klines.slice(-40);
+      const closes = slice.map(k => k.close);
+      const ema9 = calcEMA(closes, 9);
+      const ema21 = calcEMA(closes, 21);
+
+      const padT = 10, padB = 14, padL = 6, padR = 54;
+      const chartW = W - padL - padR;
+      const priceH = (H - padT - padB) * 0.75;
+      const volH = (H - padT - padB) * 0.21;
+      const volTop = padT + priceH + 6;
+
+      let minP = Infinity, maxP = -Infinity, maxV = 0;
+      slice.forEach(k => {
+        if (k.low < minP) minP = k.low;
+        if (k.high > maxP) maxP = k.high;
+        if (k.volume > maxV) maxV = k.volume;
+      });
+      const range = (maxP - minP) || maxP * 0.01;
+      minP -= range * 0.08;
+      maxP += range * 0.08;
+
+      const yP = (p) => padT + ((maxP - p) / (maxP - minP)) * priceH;
+      const stepX = chartW / slice.length;
+      const cw = Math.max(2.5, stepX * 0.62);
+
+      // Grid
+      ctx.strokeStyle = '#131a27';
+      ctx.lineWidth = 1;
+      for (let i = 0; i <= 3; i++) {
+        const y = padT + (priceH / 3) * i;
+        ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+        const lbl = maxP - ((maxP - minP) / 3) * i;
+        ctx.fillStyle = '#64748b';
+        ctx.font = '10px JetBrains Mono, monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText(fmtPrice(lbl).replace('$', ''), W - padR + 4, y + 3);
+      }
+
+      // Candles + Volume
+      slice.forEach((k, i) => {
+        const x = padL + i * stepX + stepX / 2;
+        const up = k.close >= k.open;
+        const col = up ? '#10b981' : '#f43f5e';
+
+        const vh = maxV > 0 ? (k.volume / maxV) * volH : 0;
+        ctx.fillStyle = up ? 'rgba(16, 185, 129, 0.35)' : 'rgba(244, 63, 94, 0.35)';
+        ctx.fillRect(x - cw / 2, volTop + volH - vh, cw, vh);
+
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 1.1;
+        ctx.beginPath(); ctx.moveTo(x, yP(k.high)); ctx.lineTo(x, yP(k.low)); ctx.stroke();
+
+        const yO = yP(k.open), yC = yP(k.close);
+        ctx.fillStyle = col;
+        ctx.fillRect(x - cw / 2, Math.min(yO, yC), cw, Math.max(1.5, Math.abs(yC - yO)));
+      });
+
+      // EMA 9 & 21
+      const drawEMA = (arr, color) => {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        arr.forEach((v, i) => {
+          const x = padL + i * stepX + stepX / 2;
+          if (i === 0) ctx.moveTo(x, yP(v)); else ctx.lineTo(x, yP(v));
+        });
+        ctx.stroke();
+      };
+      drawEMA(ema9, '#f59e0b');
+      drawEMA(ema21, '#38bdf8');
+
+      // Hover Crosshair
+      if (state.hoverIdx >= 0 && state.hoverIdx < slice.length) {
+        const k = slice[state.hoverIdx];
+        const x = padL + state.hoverIdx * stepX + stepX / 2;
+        ctx.strokeStyle = 'rgba(148,163,184,0.4)';
+        ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, H - padB); ctx.stroke();
+        document.getElementById('chart-hover').textContent =
+          `O:${fmtPrice(k.open)} H:${fmtPrice(k.high)} L:${fmtPrice(k.low)} C:${fmtPrice(k.close)}`;
+      }
+    }
+
+    /*************************************************************************
+     * FULL-SCREEN TRADINGVIEW ADVANCED CHART MODAL
+     *************************************************************************/
+    function openFullChartModal(symbol) {
+      const sym = symbol || state.selectedSymbol;
+      if (!sym) return;
+      const coin = state.coins.get(sym);
+      if (!coin) return;
+
+      const plan = computeTradePlan(coin);
+      document.getElementById('modal-symbol').textContent = `${coin.symbol} (${state.tf})`;
+      document.getElementById('modal-badge').outerHTML = `<span id="modal-badge">${getBadgeHTML(coin.signal)}</span>`;
+      document.getElementById('modal-score').textContent = `Score: ${coin.bestScore}/100`;
+      document.getElementById('modal-oi').textContent = fmtPct(coin.oiChg, 2);
+      document.getElementById('modal-funding').textContent = `${(coin.funding * 100).toFixed(4)}%`;
+      document.getElementById('modal-plan-summary').textContent =
+        `${plan.isShort ? 'SHORT' : 'LONG'} Entry: ${fmtPrice(plan.entryLow)} | SL: ${fmtPrice(plan.sl)} | TP1: ${fmtPrice(plan.tp1)}`;
+      document.getElementById('modal-tv-ext').href =
+        `https://www.tradingview.com/chart/?symbol=BINANCE:${coin.symbol}.P&interval=${TF_TO_TV_INTERVAL[state.tf]}`;
+
+      const modal = document.getElementById('tv-modal');
+      modal.classList.remove('hidden');
+
+      const container = document.getElementById('tv-widget-container');
+      container.innerHTML = '';
+
+      if (typeof TradingView !== 'undefined') {
+        new TradingView.widget({
+          autosize: true,
+          symbol: `BINANCE:${coin.symbol}.P`,
+          interval: TF_TO_TV_INTERVAL[state.tf] || '5',
+          timezone: 'Etc/UTC',
+          theme: 'dark',
+          style: '1',
+          locale: 'en',
+          toolbar_bg: '#0d121b',
+          enable_publishing: false,
+          hide_side_toolbar: false,
+          allow_symbol_change: true,
+          studies: ['MASimple@tv-basicstudies', 'Volume@tv-basicstudies'],
+          container_id: 'tv-widget-container',
+        });
+      } else {
+        container.innerHTML = `<div class="h-full flex items-center justify-center text-slate-400 text-sm">TradingView widget script failed to load. Use "Open on TradingView.com" above.</div>`;
+      }
+    }
+
+    function closeFullChartModal() {
+      document.getElementById('tv-modal').classList.add('hidden');
+      document.getElementById('tv-widget-container').innerHTML = '';
+    }
+
+    function renderAll() {
+      renderTop5();
+      renderTable();
+      if (state.selectedSymbol) renderInspector();
+    }
+
+    /*************************************************************************
+     * EVENTS & BOOTSTRAP
+     *************************************************************************/
+    function initEvents() {
+      document.getElementById('retry-btn').addEventListener('click', initBinanceEngine);
+      document.getElementById('rescan-btn').addEventListener('click', () => {
+        if (!state.scanRunning) {
+          showToast(`Rescanning top 32 pairs on ${state.tf}...`, 'info');
+          runStage2DeepScan();
+        }
+      });
+
+      // Dynamic Timeframe Switch
+      document.querySelectorAll('.tf-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const newTF = btn.dataset.tf;
+          if (newTF === state.tf) return;
+          state.tf = newTF;
+
+          document.querySelectorAll('.tf-btn').forEach(b => {
+            b.className = 'tf-btn flex-1 lg:flex-none px-3 py-1 rounded-lg text-xs font-bold num transition text-slate-400 hover:text-white border border-transparent';
+          });
+          btn.className = 'tf-btn flex-1 lg:flex-none px-3 py-1 rounded-lg text-xs font-bold num transition bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+
+          document.getElementById('th-tf-chg').textContent = `${newTF} %`;
+          document.getElementById('long-tf-tag').textContent = `${newTF} TF`;
+          document.getElementById('short-tf-tag').textContent = `${newTF} TF`;
+
+          // Reset deep scan state and re-run for new TF
+          state.coins.forEach(c => { c.deepScanned = false; c.klines = []; c.oiHist = []; });
+          showToast(`Switched to ${newTF} — Re-scanning 150 candles & OI...`, 'info');
+          if (state.selectedSymbol) fetchDeepCoinData(state.selectedSymbol, newTF).then(renderAll);
+          runStage2DeepScan();
+        });
+      });
+
+      // Side Filters
+      document.querySelectorAll('.side-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.sideFilter = btn.dataset.side;
+          document.querySelectorAll('.side-btn').forEach(b => {
+            b.className = 'side-btn px-2.5 py-1 rounded-md text-[11px] font-semibold text-slate-400 hover:text-white';
+          });
+          btn.className = 'side-btn px-2.5 py-1 rounded-md text-[11px] font-semibold bg-[#131a27] text-white';
+          renderTable();
+        });
+      });
+
+      // Sound Toggle
+      document.getElementById('sound-btn').addEventListener('click', () => {
+        state.soundEnabled = !state.soundEnabled;
+        document.getElementById('sound-on-icon').classList.toggle('hidden', !state.soundEnabled);
+        document.getElementById('sound-off-icon').classList.toggle('hidden', state.soundEnabled);
+        document.getElementById('sound-text').textContent = state.soundEnabled ? 'Alerts ON' : 'Muted';
+        if (state.soundEnabled) playChime(false);
+      });
+
+      // Inputs & Sorting
+      ['search-input', 'filter-vol', 'filter-hide-late'].forEach(id => {
+        document.getElementById(id).addEventListener('input', renderTable);
+      });
+      document.querySelectorAll('th[data-sort]').forEach(th => {
+        th.addEventListener('click', () => {
+          const k = th.dataset.sort;
+          if (state.sortKey === k) state.sortDir = state.sortDir === 'desc' ? 'asc' : 'desc';
+          else { state.sortKey = k; state.sortDir = 'desc'; }
+          renderTable();
+        });
+      });
+
+      // Full-screen chart modal
+      document.getElementById('open-fullscreen-btn').addEventListener('click', () => openFullChartModal(state.selectedSymbol));
+      document.getElementById('close-modal-btn').addEventListener('click', closeFullChartModal);
+      document.getElementById('copy-symbol-btn').addEventListener('click', () => {
+        if (!state.selectedSymbol) return;
+        const ta = document.createElement('textarea');
+        ta.value = state.selectedSymbol;
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast(`Copied ${state.selectedSymbol} to clipboard`, 'info');
+        } catch (e) {}
+        ta.remove();
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeFullChartModal();
+      });
+
+      // Canvas hover
+      const canvas = document.getElementById('candle-canvas');
+      canvas.addEventListener('mousemove', (e) => {
+        const coin = state.coins.get(state.selectedSymbol);
+        if (!coin || !coin.klines.length) return;
+        const rect = canvas.getBoundingClientRect();
+        const x = e.clientX - rect.left - 6;
+        const chartW = rect.width - 60;
+        const len = Math.min(40, coin.klines.length);
+        const idx = Math.floor((x / chartW) * len);
+        if (idx >= 0 && idx < len) {
+          state.hoverIdx = idx;
+          drawCandleChart(coin);
+        }
+      });
+      canvas.addEventListener('mouseleave', () => {
+        state.hoverIdx = -1;
+        document.getElementById('chart-hover').textContent = 'Hover candle';
+        const coin = state.coins.get(state.selectedSymbol);
+        if (coin) drawCandleChart(coin);
+      });
+
+      window.addEventListener('resize', () => {
+        const coin = state.coins.get(state.selectedSymbol);
+        if (coin) drawCandleChart(coin);
+      });
+    }
+
+    window.onload = function () {
+      initEvents();
+      initBinanceEngine();
+      // Smooth UI tick refresh (1.5s)
+      state.renderTimer = setInterval(renderAll, 1500);
+    };
+  </script>
+</body>
+</html>
